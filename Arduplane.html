@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SRten Modular ArduPlane GCS</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --glass: rgba(11, 17, 27, 0.78);
+      --glass-strong: rgba(10, 15, 24, 0.95);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f3f7fc;
+      --muted: #93a8bf;
+      --accent: #38bdf8;
+      --alt: #a78bfa;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body, #map {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #080d14;
+      color: var(--text);
+    }
+
+    .map-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.07), #080d14 75%);
+      background-size: 32px 32px, 32px 32px, 100% 100%;
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      touch-action: pan-x pan-y pinch-zoom;
+    }
+
+    /* Top-Right Control Bar */
+    .top-right-bar {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      z-index: 30;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: var(--glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .top-right-bar button, .top-right-bar select {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .top-right-bar button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      font-weight: 700;
+    }
+
+    .top-right-bar button.connecting {
+      background: rgba(245, 158, 11, 0.28);
+      border-color: #fbbf24;
+      color: #fef08a;
+      font-weight: 700;
+      animation: pulseConn 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulseConn {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .top-right-bar button.connected {
+      background: rgba(22, 163, 74, 0.35);
+      border-color: #4ade80;
+      color: #dcfce7;
+      font-weight: 700;
+    }
+
+    .gear-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px !important;
+    }
+
+    /* Edit Mode Banner */
+    .edit-banner {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(2, 132, 199, 0.95);
+      border: 1px solid #7dd3fc;
+      color: #ffffff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+    }
+
+    body.edit-mode .edit-banner { display: flex; }
+
+    .edit-banner button {
+      background: #ffffff;
+      color: #0369a1;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Radar-Style Callout on Plane Icon */
+    .plane-marker-wrap {
+      position: relative;
+      width: 34px;
+      height: 34px;
+    }
+
+    .plane-svg-marker {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      cursor: pointer;
+    }
+
+    .radar-callout {
+      position: absolute;
+      left: 17px;
+      top: 17px;
+      pointer-events: none;
+      display: none;
+      z-index: 50;
+    }
+
+    .radar-callout.show {
+      display: block;
+    }
+
+    .radar-leader {
+      position: absolute;
+      left: 0;
+      top: -38px;
+      width: 38px;
+      height: 38px;
+      overflow: visible;
+    }
+
+    .radar-box {
+      position: absolute;
+      left: 36px;
+      top: -78px;
+      min-width: 112px;
+      background: rgba(8, 13, 22, 0.62);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      border: 1px solid rgba(56, 189, 248, 0.75);
+      border-radius: 8px;
+      padding: 5px 8px;
+      color: #f0f9ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .radar-box div {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .radar-box .rk {
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    .radar-box .rv {
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Free-Resizable Modular Cards with Auto-Shrinking Internal Scale (--cs) */
+    .hud-widget {
+      --cs: 1;
+      position: fixed;
+      z-index: 12;
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: calc(12px * var(--cs));
+      padding: calc(7px * var(--cs)) calc(9px * var(--cs));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      transform-origin: top left;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .hud-widget.hidden { display: none !important; }
+
+    .hud-widget.fpv-mode {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      pointer-events: none;
+      padding: 0;
+    }
+
+    body.edit-mode .hud-widget {
+      border: 1.5px dashed #38bdf8 !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16), 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+      cursor: grab;
+      touch-action: none;
+      pointer-events: auto !important;
+    }
+
+    body.edit-mode .hud-widget.fpv-mode {
+      background: rgba(11, 17, 27, 0.35) !important;
+    }
+
+    body.edit-mode .hud-widget:active { cursor: grabbing; }
+
+    .resize-handle {
+      display: none;
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(2, 132, 199, 0.92);
+      border: 1.5px solid #e0f2fe;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      align-items: center;
+      justify-content: center;
+      cursor: nwse-resize;
+      touch-action: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      z-index: 20;
+    }
+
+    body.edit-mode .resize-handle { display: flex; }
+
+    .w-head {
+      font-size: calc(9.5px * var(--cs));
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: calc(0.5px * var(--cs));
+      color: var(--muted);
+      margin-bottom: calc(4px * var(--cs));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: calc(4px * var(--cs));
+      flex-shrink: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .w-head > span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .w-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .canvas-fill { width: 100%; height: 100%; display: block; }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: calc(5px * var(--cs));
+      padding: calc(2px * var(--cs)) calc(6px * var(--cs));
+      font-size: calc(9.5px * var(--cs));
+      line-height: 1.1;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 1. Mode & Sat */
+    .mode-sat-row { display: flex; align-items: center; justify-content: space-between; gap: calc(4px * var(--cs)); min-width: 0; }
+    .mode-text { font-size: calc(18px * var(--cs)); font-weight: 800; color: #7dd3fc; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .sat-badge { display: inline-flex; align-items: center; gap: calc(3px * var(--cs)); font-size: calc(11px * var(--cs)); font-weight: 800; padding: calc(2px * var(--cs)) calc(6px * var(--cs)); border-radius: 999px; background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.38); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .sat-badge svg { width: calc(11px * var(--cs)); height: calc(11px * var(--cs)); }
+
+    /* 2. Arm & Error */
+    .arm-pill { display: inline-block; font-size: calc(9.5px * var(--cs)); font-weight: 800; padding: calc(2px * var(--cs)) calc(7px * var(--cs)); border-radius: 999px; background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); align-self: flex-start; margin-bottom: calc(3px * var(--cs)); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .arm-pill.disarmed { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+    .arm-msg { font-size: calc(10.5px * var(--cs)); font-weight: 700; padding: calc(3px * var(--cs)) calc(5px * var(--cs)); border-radius: calc(6px * var(--cs)); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .arm-msg.ready { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.32); }
+    .arm-msg.error { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+
+    /* 3. EKF & VIBE */
+    .ekf-text-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(5px * var(--cs)); height: 100%; align-items: center; }
+    .health-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(4px * var(--cs)); border-radius: calc(7px * var(--cs)); background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(255, 255, 255, 0.1); font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
+    .health-box .hl { font-size: calc(8.5px * var(--cs)); color: var(--muted); font-weight: 700; }
+    .health-box .hv { font-size: calc(13.5px * var(--cs)); font-weight: 800; color: #e2e8f0; }
+    .health-box.ok { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.48); }
+    .health-box.ok .hv { color: #86efac; }
+    .health-box.warn { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.52); }
+    .health-box.warn .hv { color: #fde68a; }
+    .health-box.bad { background: rgba(239, 68, 68, 0.24); border-color: rgba(239, 68, 68, 0.55); }
+    .health-box.bad .hv { color: #fca5a5; }
+    .health-bars { display: flex; flex-direction: column; justify-content: center; gap: calc(6px * var(--cs)); height: 100%; }
+    .hb-row { display: flex; flex-direction: column; gap: calc(2px * var(--cs)); }
+    .hb-meta { display: flex; justify-content: space-between; font-size: calc(9.5px * var(--cs)); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hb-track { width: 100%; height: calc(7px * var(--cs)); border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .hb-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.15s linear; }
+
+    /* 4. Battery & Amps */
+    .batt-row { display: flex; align-items: center; gap: calc(4px * var(--cs)); margin-bottom: calc(5px * var(--cs)); flex: 1 1 auto; min-height: calc(22px * var(--cs)); max-height: calc(42px * var(--cs)); }
+    .batt-body { position: relative; flex: 1; height: 100%; border: 1.8px solid rgba(255, 255, 255, 0.72); border-radius: calc(7px * var(--cs)); overflow: hidden; background: rgba(6, 10, 17, 0.85); }
+    .batt-nub { width: calc(4.5px * var(--cs)); height: 45%; border-radius: 0 3px 3px 0; background: rgba(255, 255, 255, 0.68); flex-shrink: 0; }
+    .batt-fill-h { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(to right, rgba(34, 197, 94, 0.55), rgba(34, 197, 94, 0.3)); transition: width 0.25s ease; }
+    .batt-fill-h.mid { background: linear-gradient(to right, rgba(245, 158, 11, 0.58), rgba(245, 158, 11, 0.3)); }
+    .batt-fill-h.low { background: linear-gradient(to right, rgba(239, 68, 68, 0.62), rgba(239, 68, 68, 0.32)); }
+    .batt-text-overlay { position: relative; z-index: 2; height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(7px * var(--cs)); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); font-variant-numeric: tabular-nums; }
+    .batt-v { font-size: calc(13px * var(--cs)); font-weight: 800; }
+    .batt-p { font-size: calc(11px * var(--cs)); font-weight: 800; color: #dcfce7; }
+    .amps-wrap { background: rgba(6, 10, 17, 0.65); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: calc(6px * var(--cs)); padding: calc(3.5px * var(--cs)) calc(5px * var(--cs)); flex-shrink: 0; }
+    .amps-head { display: flex; justify-content: space-between; font-size: calc(9.5px * var(--cs)); margin-bottom: calc(2.5px * var(--cs)); font-variant-numeric: tabular-nums; }
+    .amps-bar { position: relative; width: 100%; height: calc(7px * var(--cs)); border-radius: 999px; overflow: hidden; display: flex; background: rgba(255, 255, 255, 0.08); }
+    .z-0-5 { width: 16.66%; background: rgba(56, 189, 248, 0.42); }
+    .z-5-10 { width: 16.67%; background: rgba(34, 197, 94, 0.72); border-left: 1px solid rgba(187, 247, 208, 0.7); border-right: 1px solid rgba(187, 247, 208, 0.7); }
+    .z-10-20 { width: 33.33%; background: rgba(245, 158, 11, 0.55); }
+    .z-20-30 { width: 33.34%; background: rgba(239, 68, 68, 0.6); }
+    .amps-needle { position: absolute; top: -2px; bottom: -2px; width: calc(3.5px * var(--cs)); border-radius: 2px; background: #facc15; box-shadow: 0 0 6px #facc15; left: 0%; transform: translateX(-50%); transition: left 0.1s linear; }
+    .amps-ticks { display: flex; justify-content: space-between; font-size: calc(8px * var(--cs)); color: var(--muted); margin-top: calc(2px * var(--cs)); }
+    .amps-ticks .eco { color: #86efac; font-weight: 700; }
+    .batt-compact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(4px * var(--cs)); height: 100%; }
+
+    /* 5. Altitude & 6. Speed */
+    .tape-box { position: relative; width: 100%; flex: 1 1 auto; min-height: 24px; border-radius: calc(7px * var(--cs)); overflow: hidden; background: rgba(6, 10, 17, 0.88); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .tape-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%); background: var(--alt); }
+    .tape-val { position: absolute; right: calc(4px * var(--cs)); top: 50%; transform: translateY(-50%); background: rgba(10, 15, 24, 0.96); border: 1px solid var(--alt); color: #ede9fe; padding: calc(1.5px * var(--cs)) calc(5px * var(--cs)); border-radius: calc(5px * var(--cs)); font-size: calc(11.5px * var(--cs)); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .big-num-view { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 0; }
+    .big-val { font-size: calc(22px * var(--cs)); font-weight: 800; color: #ede9fe; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sub-caption { font-size: calc(9.5px * var(--cs)); color: var(--muted); margin-top: calc(2.5px * var(--cs)); text-align: center; font-variant-numeric: tabular-nums; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .speed-bar-track { width: 100%; height: calc(10px * var(--cs)); border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin: calc(4px * var(--cs)) 0; }
+    .speed-bar-fill { height: 100%; width: 0%; background: linear-gradient(to right, #38bdf8, #818cf8); transition: width 0.12s linear; }
+
+    /* 7. Auto Flight Timer */
+    .timer-display { font-size: calc(21px * var(--cs)); font-weight: 800; color: #f8fafc; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1.05; }
+    .timer-row { display: flex; justify-content: space-between; align-items: center; gap: calc(4px * var(--cs)); margin-top: calc(4px * var(--cs)); font-size: calc(9px * var(--cs)); }
+    .timer-state { padding: calc(1px * var(--cs)) calc(5px * var(--cs)); border-radius: 999px; font-weight: 700; background: rgba(148, 163, 184, 0.16); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .timer-state.flying { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .timer-compact { display: flex; align-items: center; justify-content: space-between; gap: calc(6px * var(--cs)); height: 100%; }
+
+    /* 8. Compass Number View */
+    .compass-num-row { display: flex; align-items: center; justify-content: space-around; height: 100%; gap: calc(6px * var(--cs)); }
+    .home-arrow-badge { display: inline-flex; align-items: center; gap: calc(4px * var(--cs)); padding: calc(3px * var(--cs)) calc(7px * var(--cs)); border-radius: 999px; background: rgba(34, 197, 94, 0.18); border: 1px solid rgba(34, 197, 94, 0.45); color: #86efac; font-size: calc(11px * var(--cs)); font-weight: 800; }
+
+    /* 9. Flight Stats */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(4px * var(--cs)); height: 100%; }
+    .stat-cell { background: rgba(6, 10, 17, 0.6); border-radius: calc(6px * var(--cs)); padding: calc(3px * var(--cs)) calc(4px * var(--cs)); display: flex; flex-direction: column; justify-content: center; align-items: center; font-variant-numeric: tabular-nums; overflow: hidden; }
+    .stat-cell .sl { font-size: calc(8px * var(--cs)); color: var(--muted); white-space: nowrap; }
+    .stat-cell .sv { font-size: calc(11.5px * var(--cs)); font-weight: 800; color: #e2e8f0; white-space: nowrap; }
+
+    /* 10. Console / Log Card */
+    .log-tabs { display: flex; gap: calc(3px * var(--cs)); align-items: center; min-width: 0; overflow: hidden; }
+    .log-tabs button { background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border); border-radius: calc(5px * var(--cs)); padding: calc(2px * var(--cs)) calc(6px * var(--cs)); font-size: calc(9.5px * var(--cs)); cursor: pointer; white-space: nowrap; }
+    .log-tabs button.active { background: rgba(2, 132, 199, 0.65); border-color: #38bdf8; font-weight: 700; }
+    .console-lines { flex: 1 1 auto; min-height: 0; overflow-y: auto; background: rgba(5, 9, 15, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: calc(7px * var(--cs)); padding: calc(5px * var(--cs)); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(10px * var(--cs)); line-height: 1.38; color: #cbd5e1; user-select: text; }
+    .console-lines .err { color: #fca5a5; }
+    .console-lines .ap-warn { color: #fde68a; }
+    .console-lines .ap-info { color: #93c5fd; }
+    .console-lines .ap-ok { color: #86efac; }
+
+    /* Settings Modal */
+    .settings-modal {
+      position: fixed;
+      top: 48px;
+      right: 8px;
+      z-index: 40;
+      width: min(335px, calc(100vw - 16px));
+      max-height: calc(100dvh - 58px);
+      overflow-y: auto;
+      background: var(--glass-strong);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68);
+    }
+
+    .settings-modal.open { display: flex; }
+
+    .settings-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+    .settings-head button { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+    .sec-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #7dd3fc; margin-top: 3px; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: #e2e8f0; }
+    .set-right { display: flex; align-items: center; gap: 6px; }
+    .set-row select, .set-row input[type="number"], .bp-input { background: rgba(255, 255, 255, 0.1); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; font-size: 10.5px; }
+    .set-row input[type="number"] { width: 58px; text-align: center; font-weight: 700; }
+    .set-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: #38bdf8; cursor: pointer; }
+    .set-row input[type="range"] { width: 115px; accent-color: #38bdf8; }
+    .btn-row { display: flex; gap: 6px; }
+
+    .set-btn { flex: 1; background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+    .set-btn.accent { background: rgba(2, 132, 199, 0.35); border-color: #38bdf8; color: #e0f2fe; }
+    .set-btn.ok { background: rgba(22, 163, 74, 0.35); border-color: #4ade80; color: #dcfce7; }
+    .set-btn.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .set-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Battery Profile Manager Box */
+    .bp-box { background: rgba(6, 10, 17, 0.72); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .bp-select-row { display: flex; gap: 5px; align-items: center; }
+    .bp-select-row select { flex: 1; background: rgba(15, 23, 42, 0.9); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; font-size: 11px; font-weight: 700; }
+    .bp-summary { font-size: 10px; color: #cbd5e1; background: rgba(255, 255, 255, 0.05); border-radius: 6px; padding: 5px 7px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+    .bp-status { font-size: 10px; font-weight: 700; text-align: center; color: #93c5fd; min-height: 14px; }
+    .bp-status.ok { color: #86efac; }
+    .bp-status.err { color: #fca5a5; }
+    .bp-form { display: none; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .bp-form.open { display: flex; }
+    .bp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .bp-field { display: flex; flex-direction: column; gap: 2px; }
+    .bp-field label { font-size: 9px; color: var(--muted); font-weight: 700; }
+    .bp-input { width: 100%; user-select: text; }
+
+    .home-pin {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.92);
+      border: 2px solid #ffffff;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <div class="map-fallback"></div>
+  <div id="map"></div>
+
+  <!-- Top-Right Connect & Settings Bar -->
+  <div class="top-right-bar">
+    <button id="serialBtn" class="primary">Connect</button>
+    <select id="baudSel">
+      <option value="57600">57600</option>
+      <option value="115200" selected>115200</option>
+    </select>
+    <button id="gearBtn" class="gear-btn" title="Settings">⚙️</button>
+  </div>
+
+  <!-- Edit Mode Top Banner -->
+  <div class="edit-banner">
+    <span>Move: ড্র্যাগ করুন • Resize (W×H): কোণা টানুন</span>
+    <button id="doneEditBtn">Done</button>
+  </div>
+
+  <!-- 1. Mode & Sat Card -->
+  <div id="w-mode" class="hud-widget" data-widget="mode">
+    <div class="w-head"><span>Flight Mode</span><span>GPS</span></div>
+    <div class="w-body">
+      <div class="mode-sat-row">
+        <span id="modeVal" class="mode-text">--</span>
+        <span class="sat-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/>
+          </svg>
+          <span id="satVal">0</span>
+        </span>
+      </div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 2. Arm & Error Card -->
+  <div id="w-arm" class="hud-widget" data-widget="arm">
+    <div class="w-head"><span>Arm &amp; PreArm</span></div>
+    <div class="w-body">
+      <span id="armBadge" class="arm-pill disarmed">DISARMED</span>
+      <div id="armStatusText" class="arm-msg ready">Connect Radio</div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 3. Compass Card -->
+  <div id="w-compass" class="hud-widget" data-widget="compass">
+    <div class="w-head"><span>Compass</span><span id="compassHeadMeta">HDG 000°</span></div>
+    <div class="w-body">
+      <canvas id="compassCanvas" class="canvas-fill"></canvas>
+      <div id="compassNumView" class="compass-num-row" style="display:none;">
+        <span id="compassBigDeg" class="big-val" style="color:#7dd3fc;">000°</span>
+        <span id="homeArrowBadge" class="home-arrow-badge">
+          <span id="homeArrowIcon" style="display:inline-block;">▲</span>
+          <span>H</span>
+        </span>
+      </div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 4. EKF & VIBE Card -->
+  <div id="w-health" class="hud-widget" data-widget="health">
+    <div class="w-head"><span>EKF &amp; VIBE</span><span id="healthStyleLbl">TEXT</span></div>
+    <div class="w-body">
+      <div id="healthTextView" class="ekf-text-grid">
+        <div id="ekfBox" class="health-box"><span class="hl">EKF</span><span id="ekfVal" class="hv">--</span></div>
+        <div id="vibeBox" class="health-box"><span class="hl">VIBE</span><span id="vibeVal" class="hv">--</span></div>
+      </div>
+      <div id="healthBarView" class="health-bars" style="display:none;">
+        <div class="hb-row">
+          <div class="hb-meta"><span>EKF</span><span id="ekfBarVal">--</span></div>
+          <div class="hb-track"><div id="ekfBarFill" class="hb-fill"></div></div>
+        </div>
+        <div class="hb-row">
+          <div class="hb-meta"><span>VIBE</span><span id="vibeBarVal">--</span></div>
+          <div class="hb-track"><div id="vibeBarFill" class="hb-fill"></div></div>
+        </div>
+      </div>
+      <canvas id="healthGraphCanvas" class="canvas-fill" style="display:none;"></canvas>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 5. Battery & Amps Card -->
+  <div id="w-battery" class="hud-widget" data-widget="battery">
+    <div class="w-head"><span id="battCardTitle">Battery &amp; Amps</span><span id="wattVal">0W</span></div>
+    <div class="w-body">
+      <div id="battFullView" style="display:flex;flex-direction:column;height:100%;justify-content:center;">
+        <div class="batt-row">
+          <div class="batt-body">
+            <div id="battFill" class="batt-fill-h"></div>
+            <div class="batt-text-overlay">
+              <span id="voltVal" class="batt-v">0.00V</span>
+              <span id="pctVal" class="batt-p">0%</span>
+            </div>
+          </div>
+          <div class="batt-nub"></div>
+        </div>
+        <div class="amps-wrap">
+          <div class="amps-head">
+            <span style="color:var(--muted)">Amps</span>
+            <span id="ampsVal" style="font-weight:800;color:#bae6fd;">0.00 A</span>
+          </div>
+          <div class="amps-bar">
+            <div class="z-0-5"></div><div class="z-5-10"></div><div class="z-10-20"></div><div class="z-20-30"></div>
+            <div id="ampsNeedle" class="amps-needle"></div>
+          </div>
+          <div class="amps-ticks"><span>0</span><span class="eco">5-10A</span><span>20</span><span>30A</span></div>
+        </div>
+      </div>
+      <div id="battCompactView" class="batt-compact-grid" style="display:none;">
+        <div class="stat-cell"><span class="sl">Volt</span><span id="voltCmp" class="sv">0.00V</span></div>
+        <div class="stat-cell"><span class="sl">Rem</span><span id="pctCmp" class="sv">0%</span></div>
+        <div class="stat-cell"><span class="sl">Amps</span><span id="ampsCmp" class="sv" style="color:#86efac;">0.0A</span></div>
+        <div class="stat-cell"><span class="sl">Watts</span><span id="wattCmp" class="sv">0W</span></div>
+      </div>
+      <canvas id="battGraphCanvas" class="canvas-fill" style="display:none;"></canvas>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 6. Altitude Card -->
+  <div id="w-altitude" class="hud-widget" data-widget="altitude">
+    <div class="w-head"><span>Altitude</span><span>m</span></div>
+    <div class="w-body">
+      <div id="altTapeView" class="tape-box">
+        <canvas id="altTapeCanvas" class="canvas-fill"></canvas>
+        <div class="tape-line"></div>
+        <div id="altOverlayVal" class="tape-val">0.0</div>
+      </div>
+      <div id="altNumView" class="big-num-view" style="display:none;">
+        <div id="altBigVal" class="big-val">0.0 m</div>
+      </div>
+      <canvas id="altGraphCanvas" class="canvas-fill" style="display:none;flex:1;min-height:20px;"></canvas>
+      <div id="distVal" class="sub-caption">Home: -- m</div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 7. Ground Speed Card -->
+  <div id="w-speed" class="hud-widget" data-widget="speed">
+    <div class="w-head"><span>Ground Speed</span><span>km/h</span></div>
+    <div class="w-body">
+      <div id="spdSpeedoView" style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;">
+        <div style="flex:1;width:100%;min-height:24px;"><canvas id="speedoCanvas" class="canvas-fill"></canvas></div>
+        <div id="kmhVal" style="font-size:calc(16px * var(--cs));font-weight:800;color:#7dd3fc;line-height:1.05;">0.0</div>
+      </div>
+      <div id="spdBarView" style="display:none;flex-direction:column;justify-content:center;flex:1;">
+        <div id="kmhBarVal" style="font-size:calc(17px * var(--cs));font-weight:800;color:#7dd3fc;text-align:center;">0.0 km/h</div>
+        <div class="speed-bar-track"><div id="spdBarFill" class="speed-bar-fill"></div></div>
+      </div>
+      <div id="spdNumView" class="big-num-view" style="display:none;">
+        <div id="kmhNumVal" class="big-val" style="color:#7dd3fc;">0.0</div>
+      </div>
+      <div id="msSub" class="sub-caption">0.0 m/s</div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 8. Horizon Card -->
+  <div id="w-horizon" class="hud-widget" data-widget="horizon">
+    <div id="horizonHead" class="w-head"><span>Horizon</span><span id="attText">R:0° P:0°</span></div>
+    <div class="w-body">
+      <canvas id="adiCanvas" class="canvas-fill"></canvas>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 9. Auto Flight Timer Card -->
+  <div id="w-timer" class="hud-widget" data-widget="timer">
+    <div class="w-head"><span>Flight Timer</span><span id="timerTrigLbl">&ge;5m</span></div>
+    <div class="w-body">
+      <div id="timerFullView">
+        <div id="timerVal" class="timer-display">00:00</div>
+        <div class="timer-row">
+          <span id="timerState" class="timer-state">IDLE (&lt;5m)</span>
+          <button id="resetTimerBtn" class="mini-btn">Reset</button>
+        </div>
+      </div>
+      <div id="timerCompactView" class="timer-compact" style="display:none;">
+        <span id="timerCmpVal" class="timer-display" style="font-size:calc(18px * var(--cs));">00:00</span>
+        <button id="resetTimerCmpBtn" class="mini-btn">↺</button>
+      </div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 10. Bonus Flight Stats Card -->
+  <div id="w-stats" class="hud-widget" data-widget="stats">
+    <div class="w-head"><span>Flight Stats</span><span>LIVE</span></div>
+    <div class="w-body">
+      <div class="stats-grid">
+        <div class="stat-cell"><span class="sl">mAh Used</span><span id="mahVal" class="sv">0</span></div>
+        <div class="stat-cell"><span class="sl">Climb</span><span id="vsiVal" class="sv">0.0</span></div>
+        <div class="stat-cell"><span class="sl">Max Alt</span><span id="maxAltVal" class="sv">0m</span></div>
+        <div class="stat-cell"><span class="sl">Max Spd</span><span id="maxSpdVal" class="sv">0k</span></div>
+      </div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- 11. Movable & Resizable Console / Log Card -->
+  <div id="w-log" class="hud-widget" data-widget="log">
+    <div class="w-head">
+      <div class="log-tabs">
+        <button id="tabArduBtn" class="active">ArduPlane</button>
+        <button id="tabLinkBtn">Link</button>
+      </div>
+      <button id="clearConsoleBtn" class="mini-btn">Clear</button>
+    </div>
+    <div class="w-body">
+      <div id="arduLogLines" class="console-lines"></div>
+      <div id="linkLogLines" class="console-lines" style="display:none;"></div>
+    </div>
+    <div class="resize-handle">⤡</div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="settings-modal">
+    <div class="settings-head">
+      <span>HUD &amp; Battery Config</span>
+      <button id="closeSettingsBtn">✕</button>
+    </div>
+
+    <!-- Battery Profile Manager -->
+    <div class="sec-title">Battery Profiles (ArduPlane FC)</div>
+    <div class="bp-box">
+      <div class="bp-select-row">
+        <select id="bpSelect"></select>
+        <button id="bpToggleFormBtn" class="set-btn accent" style="flex:0 0 auto;padding:5px 8px;">+ New</button>
+      </div>
+      <div id="bpSummary" class="bp-summary"></div>
+      <div class="btn-row">
+        <button id="bpApplyBtn" class="set-btn ok">⚡ Apply to Plane</button>
+        <button id="bpDeleteBtn" class="set-btn danger" style="flex:0 0 64px;">Delete</button>
+      </div>
+      <div id="bpStatus" class="bp-status"></div>
+
+      <!-- Create New Battery Profile Form -->
+      <div id="bpForm" class="bp-form">
+        <div class="bp-field">
+          <label>Battery Name</label>
+          <input id="bpNewName" class="bp-input" type="text" placeholder="e.g. 3S Li-ion 5200 (4200 Usable)" />
+        </div>
+        <div class="bp-grid">
+          <div class="bp-field">
+            <label>Usable Cap (mAh)</label>
+            <input id="bpNewMah" class="bp-input" type="number" value="4200" min="100" max="50000" />
+          </div>
+          <div class="bp-field">
+            <label>Full Voltage (V)</label>
+            <input id="bpNewFull" class="bp-input" type="number" step="0.1" value="12.6" />
+          </div>
+          <div class="bp-field">
+            <label>Arm Voltage (V)</label>
+            <input id="bpNewArm" class="bp-input" type="number" step="0.1" value="10.5" />
+          </div>
+          <div class="bp-field">
+            <label>Low Failsafe (V)</label>
+            <input id="bpNewLow" class="bp-input" type="number" step="0.1" value="9.2" />
+          </div>
+          <div class="bp-field">
+            <label>Critical Cut (V)</label>
+            <input id="bpNewCrit" class="bp-input" type="number" step="0.1" value="8.6" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:2px;">
+          <button id="bpSaveNewBtn" class="set-btn accent">Save Profile</button>
+          <button id="bpCancelNewBtn" class="set-btn">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Layout &amp; Free Resize</div>
+    <div class="btn-row">
+      <button id="toggleEditBtn" class="set-btn accent">Edit Layout (Move / W×H)</button>
+      <button id="resetLayoutBtn" class="set-btn danger">Reset</button>
+    </div>
+    <div class="set-row">
+      <span>All Cards Scale</span>
+      <input type="range" id="globalScaleRange" min="0.6" max="1.35" step="0.05" value="1" />
+    </div>
+
+    <div class="sec-title">Cards &amp; Look Styles</div>
+    <div class="set-row"><span>Mode &amp; Satellites</span><input type="checkbox" class="vis-toggle" data-target="mode" checked /></div>
+    <div class="set-row"><span>Arm &amp; PreArm Error</span><input type="checkbox" class="vis-toggle" data-target="arm" checked /></div>
+    <div class="set-row">
+      <span>Compass (Home Dir)</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="compass">
+          <option value="tape">Tape</option>
+          <option value="dial">Dial</option>
+          <option value="number">Number</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="compass" checked />
+      </div>
+    </div>
+    <div class="set-row">
+      <span>EKF &amp; VIBE</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="health">
+          <option value="text">Text</option>
+          <option value="bar">Bar</option>
+          <option value="graph">Graph</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="health" checked />
+      </div>
+    </div>
+    <div class="set-row">
+      <span>Battery &amp; Amps</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="battery">
+          <option value="full">Full Bar</option>
+          <option value="compact">Compact</option>
+          <option value="graph">Graph</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="battery" checked />
+      </div>
+    </div>
+    <div class="set-row">
+      <span>Altitude</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="altitude">
+          <option value="tape">Tape</option>
+          <option value="number">Number</option>
+          <option value="graph">Graph</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="altitude" checked />
+      </div>
+    </div>
+    <div class="set-row">
+      <span>Ground Speed</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="speed">
+          <option value="speedo">Speedo</option>
+          <option value="bar">Bar</option>
+          <option value="number">Number</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="speed" checked />
+      </div>
+    </div>
+    <div class="set-row">
+      <span>Horizon</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="horizon">
+          <option value="adi">Box/ADI</option>
+          <option value="fpv">FPV HUD</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="horizon" checked />
+      </div>
+    </div>
+    <div class="set-row">
+      <span>Auto Flight Timer</span>
+      <div class="set-right">
+        <select class="style-sel" data-style="timer">
+          <option value="full">Full</option>
+          <option value="compact">Compact</option>
+        </select>
+        <input type="checkbox" class="vis-toggle" data-target="timer" checked />
+      </div>
+    </div>
+    <div class="set-row"><span>Flight Stats (mAh/Max)</span><input type="checkbox" class="vis-toggle" data-target="stats" /></div>
+    <div class="set-row"><span>Console / Log Card</span><input type="checkbox" class="vis-toggle" data-target="log" /></div>
+
+    <div class="sec-title">Timer &amp; Map Settings</div>
+    <div class="set-row">
+      <span>Timer Auto-Start Alt (m)</span>
+      <input type="number" id="timerAltInput" min="1" max="50" step="1" value="5" />
+    </div>
+    <div class="set-row"><span>Heading &amp; Turn Path</span><input type="checkbox" id="pathToggle" checked /></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const state = {
+      mode: "--",
+      armed: false,
+      armStatus: "Connect Radio",
+      armError: false,
+      sats: 0,
+      voltage: 0,
+      currentA: 0,
+      pct: 0,
+      alt: 0,
+      vsi: 0,
+      speedMs: 0,
+      heading: 0,
+      roll: 0,
+      pitch: 0,
+      lat: 23.3850,
+      lon: 88.4320,
+      hasPos: false,
+      homeLat: null,
+      homeLon: null,
+      ekfMaxVar: null,
+      vibeMax: null,
+      ekfHist: [],
+      vibeHist: [],
+      ampsHist: [],
+      altHist: [],
+      mahUsed: 0,
+      maxAlt: 0,
+      maxSpdKmh: 0,
+      mavCount: 0,
+      mavLinked: false,
+      targetSys: 1,
+      targetComp: 1
+    };
+
+    const timer = { running: false, seconds: 0, lowAltTicks: 0 };
+
+    const ARDUPLANE_MODES = {
+      0: "MANUAL", 1: "CIRCLE", 2: "STABILIZE", 3: "TRAINING", 4: "ACRO",
+      5: "FBWA", 6: "FBWB", 7: "CRUISE", 8: "AUTOTUNE", 10: "AUTO",
+      11: "RTL", 12: "LOITER", 13: "TAKEOFF", 14: "AVOID_ADSB", 15: "GUIDED",
+      17: "QSTABILIZE", 18: "QHOVER", 19: "QLOITER", 20: "QLAND", 21: "QRTL",
+      22: "QAUTOTUNE", 23: "QACRO", 24: "THERMAL", 25: "LOITER_ALT_QLAND"
+    };
+
+    const BASE_DIMS = {
+      mode:     { w: 160, h: 66 },
+      arm:      { w: 160, h: 78 },
+      compass:  { w: 220, h: 68 },
+      health:   { w: 148, h: 78 },
+      battery:  { w: 165, h: 126 },
+      altitude: { w: 112, h: 146 },
+      speed:    { w: 134, h: 126 },
+      horizon:  { w: 136, h: 136 },
+      timer:    { w: 145, h: 78 },
+      stats:    { w: 145, h: 108 },
+      log:      { w: 280, h: 130 }
+    };
+
+    let serialPort = null, keepReading = false, isConnecting = false;
+    let trailPoints = [], trailLayerGroup = null, navLayerGroup = null;
+    let initialFocusDone = false, activeLogTab = "ardu", isEditMode = false;
+    let radarCalloutOpen = false;
+    let mavTxSeq = 0;
+    let pendingParamAcks = new Map();
+
+    // Battery Profiles (Default ones protected from delete; user-added ones deletable)
+    const BATT_PROFILES_KEY = "srten_gcs_batt_profiles_v2";
+    const DEFAULT_BATT_PROFILES = [
+      { id: "liion_5200", name: "3S Li-ion 5200 (4200 Usable)", mah: 4200, fullV: 12.6, armV: 10.5, lowV: 9.2, critV: 8.6, isDefault: true },
+      { id: "liion_4000", name: "3S Li-ion 4000 (3200 Usable)", mah: 3200, fullV: 12.6, armV: 10.5, lowV: 9.2, critV: 8.6, isDefault: true },
+      { id: "lipo_2200",  name: "3S LiPo 2200mAh",              mah: 1800, fullV: 12.6, armV: 11.1, lowV: 10.5, critV: 9.9, isDefault: true }
+    ];
+
+    let battProfiles = [];
+    let selectedProfileId = "liion_5200";
+
+    function loadBatteryProfiles() {
+      try {
+        const raw = localStorage.getItem(BATT_PROFILES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.list) && parsed.list.length > 0) {
+            battProfiles = parsed.list;
+            selectedProfileId = parsed.selectedId || battProfiles[0].id;
+            renderBatteryProfileUI();
+            return;
+          }
+        }
+      } catch {}
+      battProfiles = JSON.parse(JSON.stringify(DEFAULT_BATT_PROFILES));
+      selectedProfileId = battProfiles[0].id;
+      renderBatteryProfileUI();
+    }
+
+    function saveBatteryProfiles() {
+      try {
+        localStorage.setItem(BATT_PROFILES_KEY, JSON.stringify({ list: battProfiles, selectedId: selectedProfileId }));
+      } catch {}
+    }
+
+    function getSelectedProfile() {
+      return battProfiles.find((p) => p.id === selectedProfileId) || battProfiles[0];
+    }
+
+    function renderBatteryProfileUI() {
+      const sel = document.getElementById("bpSelect");
+      sel.innerHTML = "";
+      battProfiles.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name;
+        if (p.id === selectedProfileId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      const cur = getSelectedProfile();
+      const delBtn = document.getElementById("bpDeleteBtn");
+      if (cur) {
+        document.getElementById("bpSummary").innerHTML =
+          `<b>Usable:</b> ${cur.mah} mAh &nbsp;|&nbsp; <b>Full:</b> ${cur.fullV}V<br>` +
+          `<b>Arm:</b> ${cur.armV}V &nbsp;|&nbsp; <b>Low FS:</b> ${cur.lowV}V &nbsp;|&nbsp; <b>Crit:</b> ${cur.critV}V`;
+        document.getElementById("battCardTitle").textContent = cur.name;
+        delBtn.disabled = !!cur.isDefault;
+        delBtn.title = cur.isDefault ? "Default profile cannot be deleted" : "Delete custom profile";
+      }
+    }
+
+    // MAVLink CRC-16/MCRF4XX
+    function mavlinkCrcAccumulate(byte, crc) {
+      let tmp = (byte ^ (crc & 0xff)) & 0xff;
+      tmp = (tmp ^ (tmp << 4)) & 0xff;
+      return ((crc >> 8) ^ (tmp << 8) ^ (tmp << 3) ^ (tmp >> 4)) & 0xffff;
+    }
+
+    function buildMavlinkParamSet(paramName, floatValue) {
+      const payload = new Uint8Array(23);
+      const dv = new DataView(payload.buffer);
+      dv.setFloat32(0, Number(floatValue), true);
+      payload[4] = state.targetSys || 1;
+      payload[5] = state.targetComp || 1;
+      for (let i = 0; i < 16; i++) payload[6 + i] = i < paramName.length ? paramName.charCodeAt(i) : 0;
+      payload[22] = 9; // REAL32
+
+      const frame = new Uint8Array(31);
+      frame[0] = 0xFE; frame[1] = 23; frame[2] = mavTxSeq++ & 0xFF;
+      frame[3] = 255; frame[4] = 190; frame[5] = 23;
+      frame.set(payload, 6);
+
+      let crc = 0xFFFF;
+      for (let i = 1; i < 29; i++) crc = mavlinkCrcAccumulate(frame[i], crc);
+      crc = mavlinkCrcAccumulate(168, crc);
+      frame[29] = crc & 0xFF;
+      frame[30] = (crc >> 8) & 0xFF;
+      return frame;
+    }
+
+    async function sendSerialBytes(uint8Arr) {
+      if (!serialPort || !serialPort.writable) throw new Error("Serial port not writable");
+      const writer = serialPort.writable.getWriter();
+      try { await writer.write(uint8Arr); } finally { writer.releaseLock(); }
+    }
+
+    async function applyBatteryProfileToFC() {
+      const statusEl = document.getElementById("bpStatus");
+      const p = getSelectedProfile();
+      if (!p) return;
+
+      if (!serialPort) {
+        statusEl.className = "bp-status err";
+        statusEl.textContent = "আগে রেডিও Connect করুন!";
+        return;
+      }
+      if (state.armed) {
+        statusEl.className = "bp-status err";
+        statusEl.textContent = "⚠️ প্লেন ARMED! আগে DISARM করুন।";
+        return;
+      }
+
+      const ok = confirm(
+        `আপনি কি ArduPlane-এ "${p.name}" ব্যাটারির প্যারামিটার সেট করতে চান?\n\n` +
+        `• BATT_CAPACITY = ${p.mah} mAh\n` +
+        `• BATT_ARM_VOLT = ${p.armV} V\n` +
+        `• BATT_LOW_VOLT = ${p.lowV} V\n` +
+        `• BATT_CRT_VOLT = ${p.critV} V`
+      );
+      if (!ok) return;
+
+      const paramsToWrite = [
+        { name: "BATT_CAPACITY", val: p.mah },
+        { name: "BATT_ARM_VOLT", val: p.armV },
+        { name: "BATT_LOW_VOLT", val: p.lowV },
+        { name: "BATT_CRT_VOLT", val: p.critV }
+      ];
+
+      pendingParamAcks.clear();
+      paramsToWrite.forEach((item) => pendingParamAcks.set(item.name, { expected: item.val, acked: false }));
+
+      statusEl.className = "bp-status";
+      statusEl.textContent = "Sending parameters to FC...";
+      pushArduLog(`Writing Battery Profile: ${p.name}...`, 6);
+
+      try {
+        for (const item of paramsToWrite) {
+          await sendSerialBytes(buildMavlinkParamSet(item.name, item.val));
+          pushLinkLog(`TX PARAM_SET: ${item.name} = ${item.val}`);
+          await new Promise((r) => setTimeout(r, 140));
+        }
+
+        setTimeout(() => {
+          let ackCount = 0;
+          pendingParamAcks.forEach((v) => { if (v.acked) ackCount++; });
+          if (ackCount === paramsToWrite.length) {
+            statusEl.className = "bp-status ok";
+            statusEl.textContent = `✅ Saved & Verified (${ackCount}/4) on FC!`;
+          } else if (ackCount > 0) {
+            statusEl.className = "bp-status";
+            statusEl.textContent = `Partial ACK (${ackCount}/4) — Check Log`;
+          } else {
+            statusEl.className = "bp-status err";
+            statusEl.textContent = "Sent, no ACK yet (Check TX wire / Baud)";
+          }
+        }, 1200);
+      } catch (err) {
+        statusEl.className = "bp-status err";
+        statusEl.textContent = `TX Error: ${err.message}`;
+        pushLinkLog(`PARAM_SET error: ${err.message}`, true);
+      }
+    }
+
+    const PREFS_KEY = "srten_gcs_modular_prefs_v4";
+    let prefs = {
+      visible: { mode: true, arm: true, compass: true, health: true, battery: true, altitude: true, speed: true, horizon: true, timer: true, stats: false, log: false },
+      styles: { compass: "tape", health: "text", battery: "full", altitude: "tape", speed: "speedo", horizon: "adi", timer: "full" },
+      timerStartAlt: 5,
+      showPathGuide: true
+    };
+
+    function getOrientationKey() {
+      return window.innerWidth >= window.innerHeight ? "srten_gcs_mod_land_v4" : "srten_gcs_mod_port_v4";
+    }
+
+    function getDefaultLayout() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const isLand = w >= h;
+      if (isLand) {
+        return {
+          mode:     { x: 10, y: 10,  w: 162, h: 66,  scale: 1 },
+          arm:      { x: 10, y: 82,  w: 162, h: 78,  scale: 1 },
+          battery:  { x: 10, y: 166, w: 162, h: 126, scale: 1 },
+          compass:  { x: Math.max(180, Math.round(w / 2 - 115)), y: 10, w: 230, h: 66, scale: 1 },
+          health:   { x: 180, y: 82, w: 144, h: 78,  scale: 1 },
+          timer:    { x: 180, y: 166, w: 144, h: 76, scale: 1 },
+          altitude: { x: Math.max(10, w - 122), y: 50,  w: 112, h: 148, scale: 1 },
+          speed:    { x: Math.max(10, w - 264), y: 50,  w: 134, h: 126, scale: 1 },
+          horizon:  { x: Math.max(10, w - 264), y: 182, w: 134, h: 134, scale: 1 },
+          stats:    { x: 180, y: 248, w: 144, h: 104, scale: 1 },
+          log:      { x: 10, y: Math.max(10, h - 148), w: Math.min(350, w - 20), h: 138, scale: 1 }
+        };
+      } else {
+        return {
+          compass:  { x: 8, y: 48,  w: w - 16, h: 60, scale: 1 },
+          mode:     { x: 8, y: 114, w: 152, h: 64, scale: 0.94 },
+          arm:      { x: 8, y: 180, w: 152, h: 74, scale: 0.94 },
+          battery:  { x: 8, y: 256, w: 152, h: 120, scale: 0.94 },
+          health:   { x: 8, y: 374, w: 152, h: 74, scale: 0.94 },
+          timer:    { x: 8, y: 448, w: 152, h: 72, scale: 0.94 },
+          speed:    { x: Math.max(8, w - 134), y: 114, w: 132, h: 120, scale: 0.94 },
+          horizon:  { x: Math.max(8, w - 134), y: 234, w: 132, h: 132, scale: 0.94 },
+          altitude: { x: Math.max(8, w - 114), y: 366, w: 112, h: 146, scale: 0.94 },
+          stats:    { x: Math.max(8, w - 144), y: 510, w: 140, h: 100, scale: 0.94 },
+          log:      { x: 8, y: Math.max(50, h - 144), w: w - 16, h: 134, scale: 1 }
+        };
+      }
+    }
+
+    let currentLayout = getDefaultLayout();
+
+    function loadPrefsAndLayout() {
+      try {
+        const rawP = localStorage.getItem(PREFS_KEY);
+        if (rawP) {
+          const parsed = JSON.parse(rawP);
+          if (parsed.visible) prefs.visible = { ...prefs.visible, ...parsed.visible };
+          if (parsed.styles) prefs.styles = { ...prefs.styles, ...parsed.styles };
+          if (typeof parsed.timerStartAlt === "number") prefs.timerStartAlt = parsed.timerStartAlt;
+          if (typeof parsed.showPathGuide === "boolean") prefs.showPathGuide = parsed.showPathGuide;
+        }
+      } catch {}
+      try {
+        const rawL = localStorage.getItem(getOrientationKey());
+        currentLayout = rawL ? { ...getDefaultLayout(), ...JSON.parse(rawL) } : getDefaultLayout();
+      } catch {
+        currentLayout = getDefaultLayout();
+      }
+      applyPrefsAndLayout();
+    }
+
+    function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} }
+    function saveLayout() { try { localStorage.setItem(getOrientationKey(), JSON.stringify(currentLayout)); } catch {} }
+
+    function updateCardContentScale(el, id, w, h) {
+      const base = BASE_DIMS[id] || { w: 150, h: 100 };
+      const ratio = Math.min(w / base.w, h / base.h);
+      el.style.setProperty("--cs", Math.max(0.5, Math.min(1.5, ratio)).toFixed(3));
+    }
+
+    function applyPrefsAndLayout() {
+      document.querySelectorAll(".hud-widget").forEach((el) => {
+        const id = el.dataset.widget;
+        el.classList.toggle("hidden", prefs.visible[id] === false);
+        const cfg = currentLayout[id] || { x: 10, y: 50, w: 150, h: 100, scale: 1 };
+        el.style.left = `${Math.max(4, Math.min(window.innerWidth - 36, cfg.x))}px`;
+        el.style.top = `${Math.max(4, Math.min(window.innerHeight - 36, cfg.y))}px`;
+        el.style.width = `${cfg.w}px`;
+        el.style.height = `${cfg.h}px`;
+        el.style.transform = `scale(${cfg.scale})`;
+        updateCardContentScale(el, id, cfg.w, cfg.h);
+      });
+
+      const isCmpNum = prefs.styles.compass === "number";
+      document.getElementById("compassCanvas").style.display = isCmpNum ? "none" : "block";
+      document.getElementById("compassNumView").style.display = isCmpNum ? "flex" : "none";
+
+      document.getElementById("healthTextView").style.display = prefs.styles.health === "text" ? "grid" : "none";
+      document.getElementById("healthBarView").style.display = prefs.styles.health === "bar" ? "flex" : "none";
+      document.getElementById("healthGraphCanvas").style.display = prefs.styles.health === "graph" ? "block" : "none";
+      document.getElementById("healthStyleLbl").textContent = prefs.styles.health.toUpperCase();
+
+      document.getElementById("battFullView").style.display = prefs.styles.battery === "full" ? "flex" : "none";
+      document.getElementById("battCompactView").style.display = prefs.styles.battery === "compact" ? "grid" : "none";
+      document.getElementById("battGraphCanvas").style.display = prefs.styles.battery === "graph" ? "block" : "none";
+
+      document.getElementById("altTapeView").style.display = prefs.styles.altitude === "tape" ? "block" : "none";
+      document.getElementById("altNumView").style.display = prefs.styles.altitude === "number" ? "flex" : "none";
+      document.getElementById("altGraphCanvas").style.display = prefs.styles.altitude === "graph" ? "block" : "none";
+
+      document.getElementById("spdSpeedoView").style.display = prefs.styles.speed === "speedo" ? "flex" : "none";
+      document.getElementById("spdBarView").style.display = prefs.styles.speed === "bar" ? "flex" : "none";
+      document.getElementById("spdNumView").style.display = prefs.styles.speed === "number" ? "flex" : "none";
+
+      const isFpv = prefs.styles.horizon === "fpv";
+      document.getElementById("w-horizon").classList.toggle("fpv-mode", isFpv);
+      document.getElementById("horizonHead").style.display = isFpv ? "none" : "flex";
+
+      const isTimerCmp = prefs.styles.timer === "compact";
+      document.getElementById("timerFullView").style.display = isTimerCmp ? "none" : "block";
+      document.getElementById("timerCompactView").style.display = isTimerCmp ? "flex" : "none";
+      document.getElementById("timerTrigLbl").textContent = `≥${prefs.timerStartAlt}m`;
+
+      document.querySelectorAll(".vis-toggle").forEach((cb) => { cb.checked = prefs.visible[cb.dataset.target] !== false; });
+      document.querySelectorAll(".style-sel").forEach((sel) => { sel.value = prefs.styles[sel.dataset.style]; });
+      document.getElementById("timerAltInput").value = prefs.timerStartAlt;
+      document.getElementById("pathToggle").checked = prefs.showPathGuide;
+      updateHUD();
+    }
+
+    document.querySelectorAll(".hud-widget").forEach((el) => {
+      const id = el.dataset.widget;
+      const handle = el.querySelector(".resize-handle");
+      let dragMode = null, startX = 0, startY = 0, origX = 0, origY = 0, origW = 150, origH = 100;
+
+      el.addEventListener("pointerdown", (e) => {
+        if (!isEditMode) return;
+        e.stopPropagation();
+        el.setPointerCapture(e.pointerId);
+        const cfg = currentLayout[id];
+        startX = e.clientX; startY = e.clientY;
+        origX = cfg.x; origY = cfg.y; origW = cfg.w; origH = cfg.h;
+        dragMode = e.target === handle ? "resize" : "move";
+      });
+
+      el.addEventListener("pointermove", (e) => {
+        if (!dragMode || !isEditMode) return;
+        e.stopPropagation();
+        const cfg = currentLayout[id];
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+
+        if (dragMode === "move") {
+          cfg.x = Math.max(4, Math.min(window.innerWidth - 36, origX + dx));
+          cfg.y = Math.max(4, Math.min(window.innerHeight - 36, origY + dy));
+          el.style.left = `${cfg.x}px`;
+          el.style.top = `${cfg.y}px`;
+        } else if (dragMode === "resize") {
+          cfg.w = Math.max(66, Math.min(window.innerWidth - 12, Math.round(origW + dx / cfg.scale)));
+          cfg.h = Math.max(44, Math.min(window.innerHeight - 12, Math.round(origH + dy / cfg.scale)));
+          el.style.width = `${cfg.w}px`;
+          el.style.height = `${cfg.h}px`;
+          updateCardContentScale(el, id, cfg.w, cfg.h);
+          updateHUD();
+        }
+      });
+
+      const endDrag = (e) => {
+        if (!dragMode) return;
+        dragMode = null;
+        try { el.releasePointerCapture(e.pointerId); } catch {}
+        saveLayout();
+      };
+      el.addEventListener("pointerup", endDrag);
+      el.addEventListener("pointercancel", endDrag);
+    });
+
+    const arduLogEl = document.getElementById("arduLogLines");
+    const linkLogEl = document.getElementById("linkLogLines");
+
+    function pushLinkLog(msg, isErr = false) {
+      const t = new Date().toLocaleTimeString();
+      const div = document.createElement("div");
+      if (isErr) div.className = "err";
+      div.textContent = `[${t}] ${msg}`;
+      linkLogEl.appendChild(div);
+      if (linkLogEl.children.length > 120) linkLogEl.removeChild(linkLogEl.firstChild);
+      linkLogEl.scrollTop = linkLogEl.scrollHeight;
+    }
+
+    function pushArduLog(msg, severity = 6, isOk = false) {
+      const t = new Date().toLocaleTimeString();
+      const div = document.createElement("div");
+      if (isOk) div.className = "ap-ok";
+      else if (severity <= 3) div.className = "err";
+      else if (severity === 4) div.className = "ap-warn";
+      else div.className = "ap-info";
+      div.textContent = `[${t}] ${msg}`;
+      arduLogEl.appendChild(div);
+      if (arduLogEl.children.length > 120) arduLogEl.removeChild(arduLogEl.firstChild);
+      arduLogEl.scrollTop = arduLogEl.scrollHeight;
+    }
+
+    function focusMapOnce(lat, lon, reason) {
+      if (!map || initialFocusDone) return;
+      if (typeof lat === "number" && typeof lon === "number" && !Number.isNaN(lat) && !Number.isNaN(lon)) {
+        map.setView([lat, lon], 17, { animate: false });
+        initialFocusDone = true;
+        pushLinkLog(`Map centered on ${reason}: ${lat.toFixed(5)}, ${lon.toFixed(5)}`);
+      }
+    }
+
+    function applyCurrentSample(amps) {
+      if (typeof amps !== "number" || Number.isNaN(amps) || amps < -5 || amps > 250) return;
+      state.currentA = Math.max(0, Number(amps.toFixed(2)));
+      state.ampsHist.push(state.currentA);
+      if (state.ampsHist.length > 45) state.ampsHist.shift();
+    }
+
+    function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcBearingDeg(lat1, lon1, lat2, lon2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+    }
+
+    function destPoint(latDeg, lonDeg, bearingDeg, distM) {
+      const R = 6371000, d = distM / R, brng = (bearingDeg * Math.PI) / 180;
+      const lat1 = (latDeg * Math.PI) / 180, lon1 = (lonDeg * Math.PI) / 180;
+      const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(brng));
+      const lon2 = lon1 + Math.atan2(Math.sin(brng) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+      return [(lat2 * 180) / Math.PI, (lon2 * 180) / Math.PI];
+    }
+
+    function renderHeadingAndTurnGuide() {
+      if (!map || !navLayerGroup || typeof L === "undefined") return;
+      navLayerGroup.clearLayers();
+      if (!prefs.showPathGuide || !state.hasPos) return;
+
+      const hdgEnd = destPoint(state.lat, state.lon, state.heading, 180);
+      L.polyline([[state.lat, state.lon], hdgEnd], { color: "#f97316", weight: 2.2, opacity: 0.85, dashArray: "6, 6", interactive: false }).addTo(navLayerGroup);
+
+      const absRoll = Math.abs(state.roll);
+      if (absRoll > 4 && state.speedMs > 3) {
+        const rollRad = (Math.min(60, absRoll) * Math.PI) / 180;
+        const turnRadius = Math.max(25, Math.min(350, (state.speedMs * state.speedMs) / (9.81 * Math.tan(rollRad))));
+        const turnSign = state.roll > 0 ? 1 : -1;
+        const centerBearing = (state.heading + turnSign * 90 + 360) % 360;
+        const [cLat, cLon] = destPoint(state.lat, state.lon, centerBearing, turnRadius);
+        const startFromCenter = (centerBearing + 180) % 360;
+        const arcPts = [];
+        for (let i = 0; i <= 18; i++) arcPts.push(destPoint(cLat, cLon, (startFromCenter + turnSign * (85 * (i / 18)) + 360) % 360, turnRadius));
+        L.polyline(arcPts, { color: "#facc15", weight: 2.2, opacity: 0.85, dashArray: "4, 5", interactive: false }).addTo(navLayerGroup);
+      }
+
+      if (state.mode === "LOITER" || state.mode === "CIRCLE") {
+        const [lcLat, lcLon] = destPoint(state.lat, state.lon, (state.heading + 90) % 360, 60);
+        L.circle([lcLat, lcLon], { radius: 60, color: "#22c55e", weight: 1.6, opacity: 0.7, fillColor: "#22c55e", fillOpacity: 0.08, dashArray: "5, 6", interactive: false }).addTo(navLayerGroup);
+      }
+    }
+
+    function setConnectBtnState(mode, label) {
+      const btn = document.getElementById("serialBtn");
+      btn.className = mode; // "primary" | "connecting" | "connected"
+      btn.textContent = label;
+    }
+
+    const mavBuf = [];
+    function decodeMavlinkPayload(msgId, dv, sysId, compId) {
+      state.mavCount++;
+      if (!state.mavLinked && serialPort) {
+        state.mavLinked = true;
+        setConnectBtnState("connected", "Connected");
+        pushLinkLog("MAVLink stream locked & active.");
+      }
+
+      if (msgId === 0 && dv.byteLength >= 9) {
+        if (sysId > 0 && sysId < 255) { state.targetSys = sysId; state.targetComp = compId || 1; }
+        const customMode = dv.getUint32(0, true), baseMode = dv.getUint8(6);
+        const nextMode = ARDUPLANE_MODES[customMode] || `MODE_${customMode}`;
+        const nextArmed = (baseMode & 128) !== 0;
+        if (nextMode !== state.mode && state.mode !== "--") pushArduLog(`Mode -> ${nextMode}`, 6);
+        if (nextArmed !== state.armed) pushArduLog(nextArmed ? "Vehicle ARMED" : "Vehicle DISARMED", 6);
+        state.mode = nextMode; state.armed = nextArmed;
+        if (!state.armError) state.armStatus = state.armed ? "Armed & Ready" : "Ready to Arm";
+      } else if (msgId === 1) {
+        if (dv.byteLength >= 16) {
+          const mv = dv.getUint16(14, true);
+          if (mv > 0 && mv < 65535) state.voltage = mv / 1000;
+        }
+        if (dv.byteLength >= 18) {
+          const rawCurr = dv.getInt16(16, true);
+          if (rawCurr !== -1 && rawCurr !== 32767 && rawCurr !== -32768) applyCurrentSample(rawCurr / 100);
+        }
+        if (dv.byteLength >= 31) {
+          const rem = dv.getInt8(30);
+          if (rem >= 0 && rem <= 100) state.pct = rem;
+        }
+      } else if (msgId === 22 && dv.byteLength >= 24) {
+        const val = dv.getFloat32(0, true);
+        let pName = "";
+        for (let i = 0; i < 16; i++) { const ch = dv.getUint8(8 + i); if (ch === 0) break; pName += String.fromCharCode(ch); }
+        if (pendingParamAcks.has(pName)) {
+          pendingParamAcks.get(pName).acked = true;
+          pushArduLog(`✓ FC Confirmed: ${pName} = ${Number(val.toFixed(2))}`, 6, true);
+          let done = 0;
+          pendingParamAcks.forEach((v) => { if (v.acked) done++; });
+          if (done === pendingParamAcks.size) {
+            const st = document.getElementById("bpStatus");
+            st.className = "bp-status ok";
+            st.textContent = `✅ Saved & Verified (${done}/${pendingParamAcks.size}) on FC!`;
+          }
+        }
+      } else if (msgId === 24 && dv.byteLength >= 30) {
+        const sats = dv.getUint8(29);
+        if (sats < 255) state.sats = sats;
+      } else if (msgId === 30 && dv.byteLength >= 12) {
+        const rRad = dv.getFloat32(4, true), pRad = dv.getFloat32(8, true);
+        if (Number.isFinite(rRad)) state.roll = (rRad * 180) / Math.PI;
+        if (Number.isFinite(pRad)) state.pitch = (pRad * 180) / Math.PI;
+      } else if (msgId === 33 && dv.byteLength >= 28) {
+        const lat1e7 = dv.getInt32(4, true), lon1e7 = dv.getInt32(8, true);
+        const relAltMm = dv.getInt32(16, true);
+        const vxCms = dv.getInt16(20, true), vyCms = dv.getInt16(22, true), vzCms = dv.getInt16(24, true);
+        const hdgCdeg = dv.getUint16(26, true);
+
+        if (lat1e7 !== 0 || lon1e7 !== 0) {
+          state.lat = lat1e7 / 1e7; state.lon = lon1e7 / 1e7; state.hasPos = true;
+          focusMapOnce(state.lat, state.lon, "Plane GPS");
+          if (state.homeLat === null && state.homeLon === null && state.armed) {
+            state.homeLat = state.lat; state.homeLon = state.lon;
+          }
+        }
+        state.alt = relAltMm / 1000;
+        state.altHist.push(state.alt);
+        if (state.altHist.length > 45) state.altHist.shift();
+        state.vsi = -vzCms / 100;
+        state.speedMs = Math.hypot(vxCms / 100, vyCms / 100);
+        if (state.alt > state.maxAlt) state.maxAlt = state.alt;
+        if (state.speedMs * 3.6 > state.maxSpdKmh) state.maxSpdKmh = state.speedMs * 3.6;
+        if (hdgCdeg !== 65535) state.heading = (hdgCdeg / 100) % 360;
+      } else if (msgId === 147 && dv.byteLength >= 32) {
+        const cA = dv.getInt16(30, true);
+        if (cA !== -1 && cA !== 32767 && cA !== -32768) applyCurrentSample(cA / 100);
+      } else if (msgId === 193 && dv.byteLength >= 16) {
+        const maxV = Math.max(Math.abs(dv.getFloat32(0, true)), Math.abs(dv.getFloat32(4, true)), Math.abs(dv.getFloat32(8, true)), Math.abs(dv.getFloat32(12, true)));
+        if (Number.isFinite(maxV) && maxV < 10) {
+          state.ekfMaxVar = maxV; state.ekfHist.push(maxV);
+          if (state.ekfHist.length > 40) state.ekfHist.shift();
+        }
+      } else if (msgId === 241 && dv.byteLength >= 20) {
+        const maxVb = Math.max(Math.abs(dv.getFloat32(8, true)), Math.abs(dv.getFloat32(12, true)), Math.abs(dv.getFloat32(16, true)));
+        if (Number.isFinite(maxVb) && maxVb < 500) {
+          state.vibeMax = maxVb; state.vibeHist.push(maxVb);
+          if (state.vibeHist.length > 40) state.vibeHist.shift();
+        }
+      } else if (msgId === 242 && dv.byteLength >= 8) {
+        const hLat = dv.getInt32(0, true) / 1e7, hLon = dv.getInt32(4, true) / 1e7;
+        if (hLat !== 0 || hLon !== 0) {
+          state.homeLat = hLat; state.homeLon = hLon;
+          focusMapOnce(state.homeLat, state.homeLon, "ArduPlane Home");
+        }
+      } else if (msgId === 253 && dv.byteLength >= 2) {
+        const severity = dv.getUint8(0);
+        let text = "";
+        for (let i = 0; i < Math.min(50, dv.byteLength - 1); i++) {
+          const ch = dv.getUint8(1 + i);
+          if (ch === 0) break;
+          text += String.fromCharCode(ch);
+        }
+        text = text.trim();
+        if (text) {
+          pushArduLog(text, severity);
+          const lower = text.toLowerCase();
+          if (lower.includes("prearm") || lower.includes("error") || lower.includes("fail") || severity <= 3) {
+            state.armStatus = text; state.armError = true;
+          } else if (lower.includes("arm") || severity >= 5) {
+            state.armError = false;
+            state.armStatus = state.armed ? "Armed & Ready" : "Ready to Arm";
+          }
+        }
+      }
+    }
+
+    function feedMavlinkBytes(uint8Arr) {
+      for (let i = 0; i < uint8Arr.length; i++) mavBuf.push(uint8Arr[i]);
+      while (mavBuf.length > 0) {
+        const magic = mavBuf[0];
+        if (magic === 0xFE) {
+          if (mavBuf.length < 8) break;
+          const len = mavBuf[1], frameLen = 6 + len + 2;
+          if (mavBuf.length < frameLen) break;
+          const sysId = mavBuf[3], compId = mavBuf[4], msgId = mavBuf[5];
+          decodeMavlinkPayload(msgId, new DataView(new Uint8Array(mavBuf.slice(6, 6 + len)).buffer), sysId, compId);
+          mavBuf.splice(0, frameLen);
+        } else if (magic === 0xFD) {
+          if (mavBuf.length < 12) break;
+          const len = mavBuf[1], sigLen = (mavBuf[2] & 0x01) ? 13 : 0, frameLen = 10 + len + 2 + sigLen;
+          if (mavBuf.length < frameLen) break;
+          const sysId = mavBuf[5], compId = mavBuf[6];
+          const msgId = mavBuf[7] | (mavBuf[8] << 8) | (mavBuf[9] << 16);
+          decodeMavlinkPayload(msgId, new DataView(new Uint8Array(mavBuf.slice(10, 10 + len)).buffer), sysId, compId);
+          mavBuf.splice(0, frameLen);
+        } else { mavBuf.shift(); }
+      }
+    }
+
+    function getTrailColor(f) {
+      const stops = [{ t: 0, rgb: [239, 68, 68] }, { t: 0.35, rgb: [245, 158, 11] }, { t: 0.7, rgb: [56, 189, 248] }, { t: 1, rgb: [168, 85, 247] }];
+      const cl = Math.max(0, Math.min(1, f));
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (cl >= stops[i].t && cl <= stops[i + 1].t) {
+          const lt = (cl - stops[i].t) / Math.max(0.0001, stops[i + 1].t - stops[i].t);
+          return `rgb(${Math.round(stops[i].rgb[0] + (stops[i + 1].rgb[0] - stops[i].rgb[0]) * lt)},${Math.round(stops[i].rgb[1] + (stops[i + 1].rgb[1] - stops[i].rgb[1]) * lt)},${Math.round(stops[i].rgb[2] + (stops[i + 1].rgb[2] - stops[i].rgb[2]) * lt)})`;
+        }
+      }
+      return "rgb(168,85,247)";
+    }
+
+    function renderDynamicTrail() {
+      if (!map || !trailLayerGroup || typeof L === "undefined") return;
+      trailLayerGroup.clearLayers();
+      const n = trailPoints.length;
+      if (n < 2) return;
+      const dists = trailPoints.map((pt) => calcDistanceMeters(state.lat, state.lon, pt.lat, pt.lon));
+      const maxDist = Math.max(15, ...dists);
+      for (let i = 0; i < n - 1; i++) {
+        const ageFactor = i / (n - 1);
+        const distNorm = Math.min(1, ((dists[i] + dists[i + 1]) * 0.5) / maxDist);
+        L.polyline([[trailPoints[i].lat, trailPoints[i].lon], [trailPoints[i + 1].lat, trailPoints[i + 1].lon]], {
+          color: getTrailColor(distNorm), weight: 2 + ageFactor * 2.2,
+          opacity: Math.max(0.06, Math.min(0.92, Math.pow(ageFactor, 1.35) * (1 - distNorm * 0.35))),
+          lineCap: "round", lineJoin: "round", interactive: false
+        }).addTo(trailLayerGroup);
+      }
+    }
+
+    let map = null, planeMarker = null, homeMarker = null;
+
+    function syncArduPlaneHomeMarker() {
+      if (!map || typeof L === "undefined") return;
+      if (typeof state.homeLat === "number" && typeof state.homeLon === "number") {
+        if (!homeMarker) {
+          homeMarker = L.marker([state.homeLat, state.homeLon], {
+            icon: L.divIcon({ className: "", iconSize: [24, 24], iconAnchor: [12, 12], html: `<div class="home-pin">H</div>` }),
+            interactive: false
+          }).addTo(map);
+        } else homeMarker.setLatLng([state.homeLat, state.homeLon]);
+        focusMapOnce(state.homeLat, state.homeLon, "ArduPlane Home");
+      } else if (homeMarker) { map.removeLayer(homeMarker); homeMarker = null; }
+    }
+
+    if (typeof L !== "undefined") {
+      try {
+        map = L.map("map", { zoomControl: false, attributionControl: false }).setView([state.lat, state.lon], 17);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(map);
+
+        // Plane marker with non-rotating Radar Callout overlay
+        planeMarker = L.marker([state.lat, state.lon], {
+          icon: L.divIcon({
+            className: "",
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
+            html: `
+              <div class="plane-marker-wrap">
+                <div id="planeRotator" class="plane-svg-marker">
+                  <svg width="32" height="32" viewBox="0 0 36 36">
+                    <polygon points="18,3 31,29 18,23 5,29" fill="#38bdf8" stroke="#082f49" stroke-width="2"/>
+                  </svg>
+                </div>
+                <div id="radarCallout" class="radar-callout">
+                  <svg class="radar-leader" viewBox="0 0 38 38">
+                    <polyline points="0,38 26,12 38,12" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="0" cy="38" r="2.5" fill="#38bdf8"/>
+                  </svg>
+                  <div class="radar-box">
+                    <div><span class="rk">HOME</span><span id="rcHome" class="rv">-- m</span></div>
+                    <div><span class="rk">SPD</span><span id="rcSpd" class="rv">0.0 kph</span></div>
+                    <div><span class="rk">ALT</span><span id="rcAlt" class="rv">0.0 m</span></div>
+                  </div>
+                </div>
+              </div>
+            `
+          })
+        }).addTo(map);
+
+        planeMarker.on("click", () => {
+          radarCalloutOpen = !radarCalloutOpen;
+          const rc = document.getElementById("radarCallout");
+          if (rc) rc.classList.toggle("show", radarCalloutOpen);
+        });
+
+        trailLayerGroup = L.layerGroup().addTo(map);
+        navLayerGroup = L.layerGroup().addTo(map);
+      } catch (err) { pushLinkLog(`Map init warning: ${err.message}`, true); }
+    }
+
+    function setupCanvas(id) {
+      const canvas = document.getElementById(id);
+      if (!canvas || canvas.clientWidth < 10 || canvas.clientHeight < 10) return null;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawCompass(hdgDeg, homeBearingDeg) {
+      const c = setupCanvas("compassCanvas");
+      if (!c) return;
+      const { ctx, w, h } = c;
+      ctx.clearRect(0, 0, w, h);
+      const cardinals = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
+
+      if (prefs.styles.compass === "dial") {
+        const cx = w / 2, cy = h / 2, r = Math.max(14, Math.min(w, h) / 2 - 4);
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(6, 10, 17, 0.85)"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate((-hdgDeg * Math.PI) / 180);
+        for (let d = 0; d < 360; d += 15) {
+          const rad = ((d - 90) * Math.PI) / 180, isCard = d % 90 === 0, inner = r - (isCard ? 8 : 5);
+          ctx.beginPath(); ctx.moveTo(Math.cos(rad) * inner, Math.sin(rad) * inner); ctx.lineTo(Math.cos(rad) * (r - 1), Math.sin(rad) * (r - 1));
+          ctx.strokeStyle = d === 0 ? "#ef4444" : "rgba(226,232,240,0.65)"; ctx.lineWidth = isCard ? 1.8 : 1; ctx.stroke();
+          if (isCard && r >= 26) {
+            ctx.fillStyle = d === 0 ? "#f87171" : "#e2e8f0";
+            ctx.font = `bold ${Math.max(8, Math.min(11, r * 0.25))}px sans-serif`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(cardinals[d], Math.cos(rad) * (r - 15), Math.sin(rad) * (r - 15));
+          }
+        }
+        if (homeBearingDeg !== null) {
+          const hRad = ((homeBearingDeg - 90) * Math.PI) / 180;
+          const hx = Math.cos(hRad) * (r - 7), hy = Math.sin(hRad) * (r - 7);
+          ctx.beginPath(); ctx.arc(hx, hy, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#22c55e"; ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = "#052e16"; ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("H", hx, hy + 0.5);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.moveTo(cx, cy - r - 1); ctx.lineTo(cx - 4, cy - r + 6); ctx.lineTo(cx + 4, cy - r + 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#7dd3fc"; ctx.font = `bold ${Math.max(9, Math.min(13, r * 0.3))}px monospace`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(`${String(Math.round(hdgDeg)).padStart(3, "0")}°`, cx, cy);
+      } else {
+        ctx.fillStyle = "rgba(6, 10, 17, 0.85)"; ctx.fillRect(0, 0, w, h);
+        const midX = w / 2, pxPerDeg = Math.max(1.4, w / 110);
+        const halfSpan = Math.ceil((w / 2) / pxPerDeg) + 5, baseY = h * 0.52;
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        for (let off = -halfSpan; off <= halfSpan; off++) {
+          const deg = ((Math.round(hdgDeg) + off) % 360 + 360) % 360;
+          if (deg % 5 !== 0) continue;
+          const delta = ((deg - hdgDeg + 540) % 360) - 180, x = midX + delta * pxPerDeg;
+          if (x < -10 || x > w + 10) continue;
+          const isMajor = deg % 15 === 0;
+          ctx.beginPath(); ctx.moveTo(x, baseY - (isMajor ? 8 : 4)); ctx.lineTo(x, baseY);
+          ctx.strokeStyle = deg === 0 ? "#f87171" : "rgba(226,232,240,0.6)"; ctx.lineWidth = isMajor ? 1.5 : 1; ctx.stroke();
+          if (cardinals[deg]) {
+            ctx.fillStyle = deg === 0 ? "#f87171" : "#f8fafc";
+            ctx.font = `bold ${Math.max(8, Math.min(11, h * 0.3))}px sans-serif`; ctx.fillText(cardinals[deg], x, baseY + 2);
+          } else if (deg % 30 === 0) {
+            ctx.fillStyle = "#94a3b8"; ctx.font = `${Math.max(7.5, Math.min(9.5, h * 0.25))}px monospace`; ctx.fillText(String(deg), x, baseY + 2);
+          }
+        }
+        if (homeBearingDeg !== null) {
+          const relHome = ((homeBearingDeg - hdgDeg + 540) % 360) - 180;
+          let hx = midX + relHome * pxPerDeg, edgeTag = "H";
+          if (hx < 14) { hx = 14; edgeTag = "◀H"; } else if (hx > w - 14) { hx = w - 14; edgeTag = "H▶"; }
+          const hy = Math.max(9, baseY - 12);
+          ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.roundRect(hx - 11, hy - 7, 22, 13, 6); ctx.fill();
+          ctx.fillStyle = "#052e16"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(edgeTag, hx, hy);
+        }
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.moveTo(midX, baseY + 1); ctx.lineTo(midX - 4, baseY - 5); ctx.lineTo(midX + 4, baseY - 5); ctx.closePath(); ctx.fill();
+      }
+    }
+
+    function drawSimpleGraph(canvasId, seriesList) {
+      const c = setupCanvas(canvasId);
+      if (!c) return;
+      const { ctx, w, h } = c;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(6, 10, 17, 0.78)"; ctx.fillRect(0, 0, w, h);
+      seriesList.forEach(({ data, maxVal, color, label }, idx) => {
+        if (data.length >= 2) {
+          ctx.strokeStyle = color; ctx.lineWidth = 1.7; ctx.beginPath();
+          data.forEach((v, i) => {
+            const x = (i / (data.length - 1)) * w;
+            const y = h - Math.max(0, Math.min(1, v / maxVal)) * (h - 14) - 3;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+        ctx.fillStyle = color; ctx.font = "9px monospace";
+        ctx.fillText(label, 4 + idx * (w / seriesList.length), 10);
+      });
+    }
+
+    function drawHorizon(rollDeg, pitchDeg) {
+      const c = setupCanvas("adiCanvas");
+      if (!c) return;
+      const { ctx, w, h } = c;
+      const cx = w / 2, cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+
+      if (prefs.styles.horizon === "fpv") {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate((-rollDeg * Math.PI) / 180);
+        const pxPerDeg = h / 45, pOff = Math.max(-h * 0.4, Math.min(h * 0.4, pitchDeg * pxPerDeg));
+        ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2; ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 4;
+        const gap = Math.min(26, w * 0.14), lineW = Math.min(w * 0.42, 110);
+        ctx.beginPath(); ctx.moveTo(-lineW, pOff); ctx.lineTo(-gap, pOff); ctx.moveTo(gap, pOff); ctx.lineTo(lineW, pOff); ctx.stroke();
+        ctx.lineWidth = 1.4;
+        [-15, -10, -5, 5, 10, 15].forEach((deg) => {
+          const y = pOff - deg * pxPerDeg;
+          if (Math.abs(y) > h * 0.44) return;
+          const tw = deg % 10 === 0 ? 22 : 12;
+          ctx.beginPath(); ctx.moveTo(-tw - 10, y); ctx.lineTo(-10, y); ctx.moveTo(10, y); ctx.lineTo(tw + 10, y); ctx.stroke();
+        });
+        ctx.restore();
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx - 14, cy); ctx.lineTo(cx - 4, cy); ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 14, cy); ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 10); ctx.stroke();
+      } else {
+        ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, w, h, 8); ctx.clip();
+        ctx.translate(cx, cy); ctx.rotate((-rollDeg * Math.PI) / 180);
+        const diag = Math.hypot(w, h) * 1.5, pxPerDeg = h / 42;
+        const pOff = Math.max(-h * 0.45, Math.min(h * 0.45, pitchDeg * pxPerDeg));
+        ctx.fillStyle = "#0284c7"; ctx.fillRect(-diag, -diag, diag * 2, diag + pOff);
+        ctx.fillStyle = "#78350f"; ctx.fillRect(-diag, pOff, diag * 2, diag - pOff);
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-diag, pOff); ctx.lineTo(diag, pOff); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.2;
+        [-10, 10].forEach((deg) => { const y = pOff - deg * pxPerDeg; ctx.beginPath(); ctx.moveTo(-12, y); ctx.lineTo(12, y); ctx.stroke(); });
+        ctx.restore();
+        const ws = Math.min(26, w * 0.24);
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx - ws - 4, cy); ctx.lineTo(cx - 4, cy); ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + ws + 4, cy); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fillStyle = "#facc15"; ctx.fill();
+      }
+    }
+
+    function drawSpeedometer(kmh) {
+      const c = setupCanvas("speedoCanvas");
+      if (!c) return;
+      const { ctx, w, h } = c;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h - 4, r = Math.max(12, Math.min(w * 0.44, h - 6));
+      const progress = Math.max(0, Math.min(1, kmh / 140));
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = Math.max(3.5, r * 0.14); ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, Math.PI + Math.PI * progress);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = Math.max(3.5, r * 0.14); ctx.lineCap = "round"; ctx.stroke();
+      const a = Math.PI + Math.PI * progress;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3));
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fillStyle = "#facc15"; ctx.fill();
+    }
+
+    function drawAltitudeTape(val) {
+      const c = setupCanvas("altTapeCanvas");
+      if (!c) return;
+      const { ctx, w, h } = c;
+      ctx.clearRect(0, 0, w, h);
+      const midY = h / 2, pxPerUnit = Math.max(1.6, Math.min(3.2, h / 44));
+      ctx.strokeStyle = "rgba(226,232,240,0.55)"; ctx.fillStyle = "rgba(226,232,240,0.85)";
+      ctx.font = "9px monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      const span = Math.ceil((h / 2) / pxPerUnit) + 2;
+      for (let v = Math.max(-10, Math.floor(val - span)); v <= Math.min(300, Math.ceil(val + span)); v++) {
+        const y = midY - (v - val) * pxPerUnit;
+        if (y < -8 || y > h + 8) continue;
+        const maj = v % 10 === 0;
+        ctx.beginPath(); ctx.moveTo(4, y); ctx.lineTo(maj ? 14 : 8, y); ctx.lineWidth = maj ? 1.4 : 1; ctx.stroke();
+        if (maj) ctx.fillText(String(v), 17, y);
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById("modeVal").textContent = state.mode;
+      document.getElementById("satVal").textContent = String(Math.max(0, Math.round(state.sats)));
+
+      const armEl = document.getElementById("armBadge");
+      armEl.textContent = state.armed ? "ARMED" : "DISARMED";
+      armEl.className = state.armed ? "arm-pill" : "arm-pill disarmed";
+      const armMsg = document.getElementById("armStatusText");
+      armMsg.textContent = state.armStatus;
+      armMsg.className = "arm-msg " + (state.armError ? "error" : "ready");
+
+      const hasHome = typeof state.homeLat === "number" && typeof state.homeLon === "number";
+      const distHomeM = hasHome ? Math.round(calcDistanceMeters(state.homeLat, state.homeLon, state.lat, state.lon)) : null;
+      const homeBearing = (hasHome && state.hasPos) ? calcBearingDeg(state.lat, state.lon, state.homeLat, state.homeLon) : null;
+      const hdgStr = `${String(Math.round(state.heading)).padStart(3, "0")}°`;
+      document.getElementById("compassHeadMeta").textContent = homeBearing !== null ? `HDG ${hdgStr} • H ${Math.round(homeBearing)}°` : `HDG ${hdgStr}`;
+      document.getElementById("compassBigDeg").textContent = hdgStr;
+      if (homeBearing !== null) {
+        document.getElementById("homeArrowIcon").style.transform = `rotate(${((homeBearing - state.heading) + 360) % 360}deg)`;
+        document.getElementById("homeArrowBadge").style.opacity = "1";
+      } else {
+        document.getElementById("homeArrowBadge").style.opacity = "0.45";
+      }
+      if (prefs.styles.compass !== "number") drawCompass(state.heading, homeBearing);
+
+      if (prefs.styles.health === "graph") {
+        drawSimpleGraph("healthGraphCanvas", [
+          { data: state.ekfHist, maxVal: 1.0, color: "#38bdf8", label: `EKF:${state.ekfMaxVar === null ? "--" : state.ekfMaxVar.toFixed(2)}` },
+          { data: state.vibeHist, maxVal: 70, color: "#f59e0b", label: `VB:${state.vibeMax === null ? "--" : Math.round(state.vibeMax)}` }
+        ]);
+      } else if (prefs.styles.health === "bar") {
+        const ekfV = state.ekfMaxVar ?? 0, vibeV = state.vibeMax ?? 0;
+        document.getElementById("ekfBarVal").textContent = state.ekfMaxVar === null ? "--" : ekfV.toFixed(2);
+        document.getElementById("vibeBarVal").textContent = state.vibeMax === null ? "--" : String(Math.round(vibeV));
+        const ef = document.getElementById("ekfBarFill");
+        ef.style.width = `${Math.min(100, (ekfV / 1.0) * 100)}%`;
+        ef.style.background = ekfV >= 0.8 ? "#ef4444" : ekfV >= 0.5 ? "#f59e0b" : "#22c55e";
+        const vf = document.getElementById("vibeBarFill");
+        vf.style.width = `${Math.min(100, (vibeV / 70) * 100)}%`;
+        vf.style.background = vibeV >= 60 ? "#ef4444" : vibeV >= 30 ? "#f59e0b" : "#22c55e";
+      } else {
+        const ekfBox = document.getElementById("ekfBox"), ekfVal = document.getElementById("ekfVal");
+        if (state.ekfMaxVar === null) { ekfVal.textContent = "--"; ekfBox.className = "health-box"; }
+        else { ekfVal.textContent = state.ekfMaxVar.toFixed(2); ekfBox.className = "health-box " + (state.ekfMaxVar >= 0.8 ? "bad" : state.ekfMaxVar >= 0.5 ? "warn" : "ok"); }
+        const vibeBox = document.getElementById("vibeBox"), vibeVal = document.getElementById("vibeVal");
+        if (state.vibeMax === null) { vibeVal.textContent = "--"; vibeBox.className = "health-box"; }
+        else { vibeVal.textContent = String(Math.round(state.vibeMax)); vibeBox.className = "health-box " + (state.vibeMax >= 60 ? "bad" : state.vibeMax >= 30 ? "warn" : "ok"); }
+      }
+
+      const pctClamped = Math.max(0, Math.min(100, Math.round(state.pct)));
+      const watts = Math.round(state.voltage * state.currentA);
+      document.getElementById("voltVal").textContent = `${state.voltage.toFixed(2)}V`;
+      document.getElementById("pctVal").textContent = `${pctClamped}%`;
+      document.getElementById("wattVal").textContent = `${watts}W`;
+      document.getElementById("voltCmp").textContent = `${state.voltage.toFixed(2)}V`;
+      document.getElementById("pctCmp").textContent = `${pctClamped}%`;
+      document.getElementById("ampsCmp").textContent = `${state.currentA.toFixed(1)}A`;
+      document.getElementById("wattCmp").textContent = `${watts}W`;
+
+      const battFill = document.getElementById("battFill");
+      battFill.style.width = `${pctClamped}%`;
+      battFill.className = "batt-fill-h" + (pctClamped <= 25 ? " low" : pctClamped <= 45 ? " mid" : "");
+
+      const clampedA = Math.max(0, Math.min(30, state.currentA));
+      document.getElementById("ampsNeedle").style.left = `${(clampedA / 30) * 100}%`;
+      const ampsEl = document.getElementById("ampsVal");
+      ampsEl.textContent = `${state.currentA.toFixed(2)} A`;
+      ampsEl.style.color = state.currentA >= 5 && state.currentA <= 10 ? "#86efac" : state.currentA > 20 ? "#fca5a5" : state.currentA > 10 ? "#fde68a" : "#bae6fd";
+
+      if (prefs.styles.battery === "graph") {
+        drawSimpleGraph("battGraphCanvas", [
+          { data: state.ampsHist, maxVal: 30, color: "#4ade80", label: `${state.currentA.toFixed(1)}A` },
+          { data: [state.voltage], maxVal: 17, color: "#38bdf8", label: `${state.voltage.toFixed(2)}V` }
+        ]);
+      }
+
+      document.getElementById("altOverlayVal").textContent = state.alt.toFixed(1);
+      document.getElementById("altBigVal").textContent = `${state.alt.toFixed(1)} m`;
+      if (prefs.styles.altitude === "tape") drawAltitudeTape(state.alt);
+      else if (prefs.styles.altitude === "graph") {
+        drawSimpleGraph("altGraphCanvas", [
+          { data: state.altHist, maxVal: Math.max(40, state.maxAlt + 10), color: "#a78bfa", label: `${state.alt.toFixed(1)}m` }
+        ]);
+      }
+      syncArduPlaneHomeMarker();
+      document.getElementById("distVal").textContent = distHomeM !== null ? `Home: ${distHomeM} m` : "Home: Waiting";
+
+      const kmh = state.speedMs * 3.6;
+      document.getElementById("kmhVal").textContent = kmh.toFixed(1);
+      document.getElementById("kmhBarVal").textContent = `${kmh.toFixed(1)} km/h`;
+      document.getElementById("kmhNumVal").textContent = `${kmh.toFixed(1)}`;
+      document.getElementById("spdBarFill").style.width = `${Math.min(100, (kmh / 120) * 100)}%`;
+      document.getElementById("msSub").textContent = `${state.speedMs.toFixed(1)} m/s`;
+      if (prefs.styles.speed === "speedo") drawSpeedometer(kmh);
+
+      document.getElementById("attText").textContent = `R:${Math.round(state.roll)}° P:${Math.round(state.pitch)}°`;
+      drawHorizon(state.roll, state.pitch);
+
+      const mm = String(Math.floor(timer.seconds / 60)).padStart(2, "0");
+      const ss = String(timer.seconds % 60).padStart(2, "0");
+      document.getElementById("timerVal").textContent = `${mm}:${ss}`;
+      document.getElementById("timerCmpVal").textContent = `${mm}:${ss}`;
+      const tsEl = document.getElementById("timerState");
+      tsEl.textContent = timer.running ? "FLYING" : (timer.seconds > 0 ? "LANDED" : `IDLE (<${prefs.timerStartAlt}m)`);
+      tsEl.className = "timer-state" + (timer.running ? " flying" : "");
+
+      document.getElementById("mahVal").textContent = String(Math.round(state.mahUsed));
+      document.getElementById("vsiVal").textContent = `${state.vsi >= 0 ? "+" : ""}${state.vsi.toFixed(1)}`;
+      document.getElementById("maxAltVal").textContent = `${Math.round(state.maxAlt)}m`;
+      document.getElementById("maxSpdVal").textContent = `${Math.round(state.maxSpdKmh)}k`;
+
+      // Update Radar Callout values
+      const rcHome = document.getElementById("rcHome");
+      if (rcHome) {
+        rcHome.textContent = distHomeM !== null ? `${distHomeM} m` : "-- m";
+        document.getElementById("rcSpd").textContent = `${kmh.toFixed(1)} kph`;
+        document.getElementById("rcAlt").textContent = `${state.alt.toFixed(1)} m`;
+      }
+
+      if (map && planeMarker) {
+        if (state.hasPos) focusMapOnce(state.lat, state.lon, "Plane GPS");
+        planeMarker.setLatLng([state.lat, state.lon]);
+        const prev = trailPoints[trailPoints.length - 1];
+        if (state.hasPos && (!prev || Math.abs(prev.lat - state.lat) > 1e-7 || Math.abs(prev.lon - state.lon) > 1e-7)) {
+          trailPoints.push({ lat: state.lat, lon: state.lon });
+          if (trailPoints.length > 90) trailPoints.shift();
+        }
+        renderDynamicTrail();
+        renderHeadingAndTurnGuide();
+        const rot = document.getElementById("planeRotator");
+        if (rot) rot.style.transform = `rotate(${state.heading}deg)`;
+      }
+    }
+
+    setInterval(() => {
+      if (!serialPort) return;
+      state.mahUsed += state.currentA / 3.6;
+      const trigAlt = Math.max(1, Number(prefs.timerStartAlt) || 5);
+      const stopAlt = Math.min(2.0, trigAlt * 0.45);
+
+      if (!timer.running && state.alt >= trigAlt) {
+        timer.running = true; timer.lowAltTicks = 0;
+        pushArduLog(`Auto Flight Timer STARTED (Alt ≥ ${trigAlt}m)`, 6);
+      }
+
+      if (timer.running) {
+        timer.seconds++;
+        if (!state.armed || (state.alt < stopAlt && state.speedMs < 2.0)) {
+          timer.lowAltTicks++;
+          if (timer.lowAltTicks >= 3) {
+            timer.running = false;
+            pushArduLog("Auto Flight Timer STOPPED (Landed)", 6);
+          }
+        } else { timer.lowAltTicks = 0; }
+      }
+    }, 1000);
+
+    // Battery Profile Events
+    document.getElementById("bpSelect").addEventListener("change", (e) => {
+      selectedProfileId = e.target.value;
+      saveBatteryProfiles();
+      renderBatteryProfileUI();
+      document.getElementById("bpStatus").textContent = "";
+    });
+
+    document.getElementById("bpApplyBtn").addEventListener("click", applyBatteryProfileToFC);
+    document.getElementById("bpToggleFormBtn").addEventListener("click", () => document.getElementById("bpForm").classList.toggle("open"));
+    document.getElementById("bpCancelNewBtn").addEventListener("click", () => document.getElementById("bpForm").classList.remove("open"));
+
+    document.getElementById("bpSaveNewBtn").addEventListener("click", () => {
+      const name = document.getElementById("bpNewName").value.trim();
+      const mah = Math.round(Number(document.getElementById("bpNewMah").value));
+      const fullV = Number(document.getElementById("bpNewFull").value);
+      const armV = Number(document.getElementById("bpNewArm").value);
+      const lowV = Number(document.getElementById("bpNewLow").value);
+      const critV = Number(document.getElementById("bpNewCrit").value);
+
+      if (!name || !mah || !lowV || !critV || !armV) {
+        alert("সব তথ্য সঠিকভাবে পূরণ করুন।");
+        return;
+      }
+      const newProf = { id: "bp_" + Date.now(), name, mah, fullV: fullV || 12.6, armV, lowV, critV, isDefault: false };
+      battProfiles.push(newProf);
+      selectedProfileId = newProf.id;
+      saveBatteryProfiles();
+      renderBatteryProfileUI();
+      document.getElementById("bpNewName").value = "";
+      document.getElementById("bpForm").classList.remove("open");
+      const st = document.getElementById("bpStatus");
+      st.className = "bp-status ok";
+      st.textContent = `Profile "${name}" saved!`;
+    });
+
+    document.getElementById("bpDeleteBtn").addEventListener("click", () => {
+      const cur = getSelectedProfile();
+      if (!cur || cur.isDefault) return;
+      if (!confirm(`"${cur.name}" প্রোফাইলটি ডিলিট করতে চান?`)) return;
+      battProfiles = battProfiles.filter((p) => p.id !== selectedProfileId);
+      selectedProfileId = battProfiles[0].id;
+      saveBatteryProfiles();
+      renderBatteryProfileUI();
+      document.getElementById("bpStatus").textContent = "";
+    });
+
+    // Settings & UI Events
+    const settingsModal = document.getElementById("settingsModal");
+    function setEditMode(on) {
+      isEditMode = on;
+      document.body.classList.toggle("edit-mode", on);
+      if (on) settingsModal.classList.remove("open");
+    }
+
+    document.getElementById("gearBtn").addEventListener("click", () => settingsModal.classList.toggle("open"));
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+    document.getElementById("toggleEditBtn").addEventListener("click", () => setEditMode(!isEditMode));
+    document.getElementById("doneEditBtn").addEventListener("click", () => setEditMode(false));
+
+    document.getElementById("resetLayoutBtn").addEventListener("click", () => {
+      currentLayout = getDefaultLayout();
+      prefs.visible = { mode: true, arm: true, compass: true, health: true, battery: true, altitude: true, speed: true, horizon: true, timer: true, stats: false, log: false };
+      prefs.styles = { compass: "tape", health: "text", battery: "full", altitude: "tape", speed: "speedo", horizon: "adi", timer: "full" };
+      prefs.timerStartAlt = 5;
+      saveLayout(); savePrefs(); applyPrefsAndLayout();
+      pushLinkLog("Layout & styles reset.");
+    });
+
+    document.getElementById("globalScaleRange").addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      Object.keys(currentLayout).forEach((k) => { currentLayout[k].scale = val; });
+      applyPrefsAndLayout(); saveLayout();
+    });
+
+    document.querySelectorAll(".vis-toggle").forEach((cb) => {
+      cb.addEventListener("change", () => { prefs.visible[cb.dataset.target] = cb.checked; savePrefs(); applyPrefsAndLayout(); });
+    });
+
+    document.querySelectorAll(".style-sel").forEach((sel) => {
+      sel.addEventListener("change", () => { prefs.styles[sel.dataset.style] = sel.value; savePrefs(); applyPrefsAndLayout(); });
+    });
+
+    document.getElementById("timerAltInput").addEventListener("change", (e) => {
+      const val = Math.max(1, Math.min(50, Math.round(Number(e.target.value) || 5)));
+      prefs.timerStartAlt = val; e.target.value = val; savePrefs(); applyPrefsAndLayout();
+    });
+
+    document.getElementById("pathToggle").addEventListener("change", (e) => {
+      prefs.showPathGuide = e.target.checked; savePrefs(); renderHeadingAndTurnGuide();
+    });
+
+    const resetTimerFn = () => { timer.running = false; timer.seconds = 0; timer.lowAltTicks = 0; updateHUD(); };
+    document.getElementById("resetTimerBtn").addEventListener("click", resetTimerFn);
+    document.getElementById("resetTimerCmpBtn").addEventListener("click", resetTimerFn);
+
+    const tabArduBtn = document.getElementById("tabArduBtn");
+    const tabLinkBtn = document.getElementById("tabLinkBtn");
+    tabArduBtn.addEventListener("click", () => {
+      activeLogTab = "ardu";
+      tabArduBtn.classList.add("active"); tabLinkBtn.classList.remove("active");
+      arduLogEl.style.display = "block"; linkLogEl.style.display = "none";
+    });
+    tabLinkBtn.addEventListener("click", () => {
+      activeLogTab = "link";
+      tabLinkBtn.classList.add("active"); tabArduBtn.classList.remove("active");
+      linkLogEl.style.display = "block"; arduLogEl.style.display = "none";
+    });
+    document.getElementById("clearConsoleBtn").addEventListener("click", () => {
+      if (activeLogTab === "ardu") arduLogEl.innerHTML = ""; else linkLogEl.innerHTML = "";
+    });
+
+    window.addEventListener("resize", () => {
+      if (map) map.invalidateSize();
+      loadPrefsAndLayout();
+    });
+
+    setInterval(() => { if (serialPort) updateHUD(); }, 100);
+
+    setInterval(() => {
+      if (serialPort && state.mavCount > 0) {
+        pushLinkLog(`MAV: ${state.mavCount} pkts | ${state.currentA.toFixed(2)}A | HDG:${Math.round(state.heading)}° | EKF:${state.ekfMaxVar === null ? "--" : state.ekfMaxVar.toFixed(2)}`);
+        state.mavCount = 0;
+      }
+    }, 2000);
+
+    // Connect / Disconnect with Connecting state & Confirmation
+    document.getElementById("serialBtn").addEventListener("click", async () => {
+      if (!("serial" in navigator)) {
+        pushLinkLog("Web Serial not supported in this browser.", true);
+        alert("এই ব্রাউজারে Web Serial নেই।");
+        return;
+      }
+      if (isConnecting) return;
+
+      if (serialPort) {
+        if (!confirm("আপনি কি রেডিও ডিসকানেক্ট করতে চান?")) return;
+        try {
+          keepReading = false;
+          await serialPort.close();
+        } catch {}
+        serialPort = null;
+        state.mavLinked = false;
+        setConnectBtnState("primary", "Connect");
+        state.armStatus = "Connect Radio";
+        pushLinkLog("Serial disconnected by user.");
+        updateHUD();
+        return;
+      }
+
+      isConnecting = true;
+      setConnectBtnState("connecting", "Connecting...");
+      pushLinkLog("Selecting serial port...");
+
+      try {
+        serialPort = await navigator.serial.requestPort();
+        const baudRate = Number(document.getElementById("baudSel").value);
+        setConnectBtnState("connecting", "Opening...");
+        await serialPort.open({ baudRate });
+
+        initialFocusDone = false;
+        state.mavLinked = false;
+        state.homeLat = null; state.homeLon = null; state.hasPos = false;
+        state.currentA = 0; state.ekfMaxVar = null; state.vibeMax = null;
+        state.ekfHist = []; state.vibeHist = []; state.ampsHist = []; state.altHist = [];
+        state.mahUsed = 0; state.maxAlt = 0; state.maxSpdKmh = 0;
+        state.armError = false; state.armStatus = "Waiting for MAVLink...";
+        trailPoints = []; mavBuf.length = 0;
+
+        isConnecting = false;
+        setConnectBtnState("connecting", "Waiting MAV...");
+        pushLinkLog(`Port opened (${baudRate} baud). Waiting for MAVLink packets...`);
+        pushArduLog("Port open — waiting for ArduPlane heartbeat...", 6);
+        keepReading = true;
+
+        while (serialPort.readable && keepReading) {
+          const reader = serialPort.readable.getReader();
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (value && value.length) feedMavlinkBytes(value);
+            }
+          } finally { reader.releaseLock(); }
+        }
+      } catch (e) {
+        isConnecting = false;
+        serialPort = null;
+        state.mavLinked = false;
+        setConnectBtnState("primary", "Connect");
+        pushLinkLog(`Serial error: ${e.message || e}`, true);
+      }
+    });
+
+    loadBatteryProfiles();
+    loadPrefsAndLayout();
+    pushArduLog("Modular GCS v12 ready.", 6);
+    pushLinkLog("Top-right Connect button ready.");
+  </script>
+</body>
+</html>
