@@ -66,14 +66,14 @@
       right: 8px;
       z-index: 30;
       display: flex;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       background: var(--glass-strong);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 4px 8px;
+      padding: 4px 7px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
     }
 
@@ -82,10 +82,15 @@
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 11.5px;
+      padding: 4px 9px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .top-right-bar select option {
+      background: #0f172a;
+      color: #f8fafc;
     }
 
     .top-right-bar button.primary {
@@ -184,9 +189,7 @@
       z-index: 50;
     }
 
-    .radar-callout.show {
-      display: block;
-    }
+    .radar-callout.show { display: block; }
 
     .radar-leader {
       position: absolute;
@@ -216,23 +219,11 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
     }
 
-    .radar-box div {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .radar-box div { display: flex; justify-content: space-between; gap: 8px; }
+    .radar-box .rk { color: #7dd3fc; font-weight: 700; }
+    .radar-box .rv { color: #ffffff; font-weight: 800; }
 
-    .radar-box .rk {
-      color: #7dd3fc;
-      font-weight: 700;
-    }
-
-    .radar-box .rv {
-      color: #ffffff;
-      font-weight: 800;
-    }
-
-    /* Free-Resizable Modular Cards with Auto-Shrinking Internal Scale (--cs) */
+    /* Free-Resizable Modular Cards */
     .hud-widget {
       --cs: 1;
       position: fixed;
@@ -270,10 +261,7 @@
       pointer-events: auto !important;
     }
 
-    body.edit-mode .hud-widget.fpv-mode {
-      background: rgba(11, 17, 27, 0.35) !important;
-    }
-
+    body.edit-mode .hud-widget.fpv-mode { background: rgba(11, 17, 27, 0.35) !important; }
     body.edit-mode .hud-widget:active { cursor: grabbing; }
 
     .resize-handle {
@@ -315,24 +303,8 @@
       overflow: hidden;
     }
 
-    .w-head > span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 0;
-    }
-
-    .w-body {
-      flex: 1 1 auto;
-      min-height: 0;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      position: relative;
-      overflow: hidden;
-    }
-
+    .w-head > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .w-body { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
     .canvas-fill { width: 100%; height: 100%; display: block; }
 
     .mini-btn {
@@ -348,20 +320,17 @@
       flex-shrink: 0;
     }
 
-    /* 1. Mode & Sat */
     .mode-sat-row { display: flex; align-items: center; justify-content: space-between; gap: calc(4px * var(--cs)); min-width: 0; }
     .mode-text { font-size: calc(18px * var(--cs)); font-weight: 800; color: #7dd3fc; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .sat-badge { display: inline-flex; align-items: center; gap: calc(3px * var(--cs)); font-size: calc(11px * var(--cs)); font-weight: 800; padding: calc(2px * var(--cs)) calc(6px * var(--cs)); border-radius: 999px; background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.38); font-variant-numeric: tabular-nums; flex-shrink: 0; }
     .sat-badge svg { width: calc(11px * var(--cs)); height: calc(11px * var(--cs)); }
 
-    /* 2. Arm & Error */
     .arm-pill { display: inline-block; font-size: calc(9.5px * var(--cs)); font-weight: 800; padding: calc(2px * var(--cs)) calc(7px * var(--cs)); border-radius: 999px; background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); align-self: flex-start; margin-bottom: calc(3px * var(--cs)); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .arm-pill.disarmed { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
     .arm-msg { font-size: calc(10.5px * var(--cs)); font-weight: 700; padding: calc(3px * var(--cs)) calc(5px * var(--cs)); border-radius: calc(6px * var(--cs)); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .arm-msg.ready { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.32); }
     .arm-msg.error { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
 
-    /* 3. EKF & VIBE */
     .ekf-text-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(5px * var(--cs)); height: 100%; align-items: center; }
     .health-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(4px * var(--cs)); border-radius: calc(7px * var(--cs)); background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(255, 255, 255, 0.1); font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
     .health-box .hl { font-size: calc(8.5px * var(--cs)); color: var(--muted); font-weight: 700; }
@@ -378,7 +347,6 @@
     .hb-track { width: 100%; height: calc(7px * var(--cs)); border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
     .hb-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.15s linear; }
 
-    /* 4. Battery & Amps */
     .batt-row { display: flex; align-items: center; gap: calc(4px * var(--cs)); margin-bottom: calc(5px * var(--cs)); flex: 1 1 auto; min-height: calc(22px * var(--cs)); max-height: calc(42px * var(--cs)); }
     .batt-body { position: relative; flex: 1; height: 100%; border: 1.8px solid rgba(255, 255, 255, 0.72); border-radius: calc(7px * var(--cs)); overflow: hidden; background: rgba(6, 10, 17, 0.85); }
     .batt-nub { width: calc(4.5px * var(--cs)); height: 45%; border-radius: 0 3px 3px 0; background: rgba(255, 255, 255, 0.68); flex-shrink: 0; }
@@ -400,7 +368,6 @@
     .amps-ticks .eco { color: #86efac; font-weight: 700; }
     .batt-compact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(4px * var(--cs)); height: 100%; }
 
-    /* 5. Altitude & 6. Speed */
     .tape-box { position: relative; width: 100%; flex: 1 1 auto; min-height: 24px; border-radius: calc(7px * var(--cs)); overflow: hidden; background: rgba(6, 10, 17, 0.88); border: 1px solid rgba(255, 255, 255, 0.12); }
     .tape-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%); background: var(--alt); }
     .tape-val { position: absolute; right: calc(4px * var(--cs)); top: 50%; transform: translateY(-50%); background: rgba(10, 15, 24, 0.96); border: 1px solid var(--alt); color: #ede9fe; padding: calc(1.5px * var(--cs)) calc(5px * var(--cs)); border-radius: calc(5px * var(--cs)); font-size: calc(11.5px * var(--cs)); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -410,24 +377,20 @@
     .speed-bar-track { width: 100%; height: calc(10px * var(--cs)); border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin: calc(4px * var(--cs)) 0; }
     .speed-bar-fill { height: 100%; width: 0%; background: linear-gradient(to right, #38bdf8, #818cf8); transition: width 0.12s linear; }
 
-    /* 7. Auto Flight Timer */
     .timer-display { font-size: calc(21px * var(--cs)); font-weight: 800; color: #f8fafc; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: 1px; line-height: 1.05; }
     .timer-row { display: flex; justify-content: space-between; align-items: center; gap: calc(4px * var(--cs)); margin-top: calc(4px * var(--cs)); font-size: calc(9px * var(--cs)); }
     .timer-state { padding: calc(1px * var(--cs)) calc(5px * var(--cs)); border-radius: 999px; font-weight: 700; background: rgba(148, 163, 184, 0.16); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .timer-state.flying { background: rgba(34, 197, 94, 0.22); color: #86efac; }
     .timer-compact { display: flex; align-items: center; justify-content: space-between; gap: calc(6px * var(--cs)); height: 100%; }
 
-    /* 8. Compass Number View */
     .compass-num-row { display: flex; align-items: center; justify-content: space-around; height: 100%; gap: calc(6px * var(--cs)); }
     .home-arrow-badge { display: inline-flex; align-items: center; gap: calc(4px * var(--cs)); padding: calc(3px * var(--cs)) calc(7px * var(--cs)); border-radius: 999px; background: rgba(34, 197, 94, 0.18); border: 1px solid rgba(34, 197, 94, 0.45); color: #86efac; font-size: calc(11px * var(--cs)); font-weight: 800; }
 
-    /* 9. Flight Stats */
     .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(4px * var(--cs)); height: 100%; }
     .stat-cell { background: rgba(6, 10, 17, 0.6); border-radius: calc(6px * var(--cs)); padding: calc(3px * var(--cs)) calc(4px * var(--cs)); display: flex; flex-direction: column; justify-content: center; align-items: center; font-variant-numeric: tabular-nums; overflow: hidden; }
     .stat-cell .sl { font-size: calc(8px * var(--cs)); color: var(--muted); white-space: nowrap; }
     .stat-cell .sv { font-size: calc(11.5px * var(--cs)); font-weight: 800; color: #e2e8f0; white-space: nowrap; }
 
-    /* 10. Console / Log Card */
     .log-tabs { display: flex; gap: calc(3px * var(--cs)); align-items: center; min-width: 0; overflow: hidden; }
     .log-tabs button { background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border); border-radius: calc(5px * var(--cs)); padding: calc(2px * var(--cs)) calc(6px * var(--cs)); font-size: calc(9.5px * var(--cs)); cursor: pointer; white-space: nowrap; }
     .log-tabs button.active { background: rgba(2, 132, 199, 0.65); border-color: #38bdf8; font-weight: 700; }
@@ -458,7 +421,6 @@
     }
 
     .settings-modal.open { display: flex; }
-
     .settings-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
     .settings-head button { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
     .sec-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #7dd3fc; margin-top: 3px; }
@@ -476,7 +438,6 @@
     .set-btn.danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
     .set-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* Battery Profile Manager Box */
     .bp-box { background: rgba(6, 10, 17, 0.72); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
     .bp-select-row { display: flex; gap: 5px; align-items: center; }
     .bp-select-row select { flex: 1; background: rgba(15, 23, 42, 0.9); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; font-size: 11px; font-weight: 700; }
@@ -510,13 +471,17 @@
   <div class="map-fallback"></div>
   <div id="map"></div>
 
-  <!-- Top-Right Connect & Settings Bar -->
+  <!-- Top-Right Connect (BT / USB) & Settings Bar -->
   <div class="top-right-bar">
-    <button id="serialBtn" class="primary">Connect</button>
-    <select id="baudSel">
+    <select id="connTypeSel" title="Connection Type">
+      <option value="ble">BT</option>
+      <option value="usb">USB</option>
+    </select>
+    <select id="baudSel" title="USB Baud Rate">
       <option value="57600">57600</option>
       <option value="115200" selected>115200</option>
     </select>
+    <button id="serialBtn" class="primary">Connect</button>
     <button id="gearBtn" class="gear-btn" title="Settings">⚙️</button>
   </div>
 
@@ -747,7 +712,6 @@
       </div>
       <div id="bpStatus" class="bp-status"></div>
 
-      <!-- Create New Battery Profile Form -->
       <div id="bpForm" class="bp-form">
         <div class="bp-field">
           <label>Battery Name</label>
@@ -942,14 +906,40 @@
       log:      { w: 280, h: 130 }
     };
 
-    let serialPort = null, keepReading = false, isConnecting = false;
+    // Common BLE UART Service UUIDs (MicoAir TRS, HM-10, Nordic NUS, Microchip, ESP32)
+    const BLE_UART_SERVICES = [
+      "0000ffe0-0000-1000-8000-00805f9b34fb",
+      "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+      "0000fff0-0000-1000-8000-00805f9b34fb",
+      "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+      "0000ae00-0000-1000-8000-00805f9b34fb",
+      "0000abf0-0000-1000-8000-00805f9b34fb"
+    ];
+
+    let serialPort = null, keepReading = false;
+    let bleDevice = null, bleRxChar = null, bleTxChar = null;
+    let isConnecting = false;
     let trailPoints = [], trailLayerGroup = null, navLayerGroup = null;
     let initialFocusDone = false, activeLogTab = "ardu", isEditMode = false;
     let radarCalloutOpen = false;
     let mavTxSeq = 0;
     let pendingParamAcks = new Map();
 
-    // Battery Profiles (Default ones protected from delete; user-added ones deletable)
+    function isAnyConnected() {
+      return Boolean(serialPort || (bleDevice && bleDevice.gatt && bleDevice.gatt.connected));
+    }
+
+    // Auto-select BT on Mobile (where Web Serial doesn't exist), USB on PC
+    const connTypeSel = document.getElementById("connTypeSel");
+    const baudSel = document.getElementById("baudSel");
+    function syncConnSelectorUI() {
+      baudSel.style.display = connTypeSel.value === "usb" ? "inline-block" : "none";
+    }
+    connTypeSel.value = ("serial" in navigator) ? "usb" : "ble";
+    syncConnSelectorUI();
+    connTypeSel.addEventListener("change", syncConnSelectorUI);
+
+    // Battery Profiles
     const BATT_PROFILES_KEY = "srten_gcs_batt_profiles_v2";
     const DEFAULT_BATT_PROFILES = [
       { id: "liion_5200", name: "3S Li-ion 5200 (4200 Usable)", mah: 4200, fullV: 12.6, armV: 10.5, lowV: 9.2, critV: 8.6, isDefault: true },
@@ -979,9 +969,7 @@
     }
 
     function saveBatteryProfiles() {
-      try {
-        localStorage.setItem(BATT_PROFILES_KEY, JSON.stringify({ list: battProfiles, selectedId: selectedProfileId }));
-      } catch {}
+      try { localStorage.setItem(BATT_PROFILES_KEY, JSON.stringify({ list: battProfiles, selectedId: selectedProfileId })); } catch {}
     }
 
     function getSelectedProfile() {
@@ -993,8 +981,7 @@
       sel.innerHTML = "";
       battProfiles.forEach((p) => {
         const opt = document.createElement("option");
-        opt.value = p.id;
-        opt.textContent = p.name;
+        opt.value = p.id; opt.textContent = p.name;
         if (p.id === selectedProfileId) opt.selected = true;
         sel.appendChild(opt);
       });
@@ -1011,7 +998,6 @@
       }
     }
 
-    // MAVLink CRC-16/MCRF4XX
     function mavlinkCrcAccumulate(byte, crc) {
       let tmp = (byte ^ (crc & 0xff)) & 0xff;
       tmp = (tmp ^ (tmp << 4)) & 0xff;
@@ -1025,7 +1011,7 @@
       payload[4] = state.targetSys || 1;
       payload[5] = state.targetComp || 1;
       for (let i = 0; i < 16; i++) payload[6 + i] = i < paramName.length ? paramName.charCodeAt(i) : 0;
-      payload[22] = 9; // REAL32
+      payload[22] = 9;
 
       const frame = new Uint8Array(31);
       frame[0] = 0xFE; frame[1] = 23; frame[2] = mavTxSeq++ & 0xFF;
@@ -1040,10 +1026,25 @@
       return frame;
     }
 
-    async function sendSerialBytes(uint8Arr) {
-      if (!serialPort || !serialPort.writable) throw new Error("Serial port not writable");
-      const writer = serialPort.writable.getWriter();
-      try { await writer.write(uint8Arr); } finally { writer.releaseLock(); }
+    // Unified TX for both USB Serial and Bluetooth BLE (chunked to 20B MTU)
+    async function sendTelemetryBytes(uint8Arr) {
+      if (serialPort && serialPort.writable) {
+        const writer = serialPort.writable.getWriter();
+        try { await writer.write(uint8Arr); } finally { writer.releaseLock(); }
+      } else if (bleTxChar && bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        const chunkSize = 20;
+        for (let i = 0; i < uint8Arr.length; i += chunkSize) {
+          const chunk = uint8Arr.slice(i, i + chunkSize);
+          if (bleTxChar.properties.writeWithoutResponse) {
+            await bleTxChar.writeValueWithoutResponse(chunk);
+          } else {
+            await bleTxChar.writeValue(chunk);
+          }
+          await new Promise((r) => setTimeout(r, 25));
+        }
+      } else {
+        throw new Error("No writable telemetry link active");
+      }
     }
 
     async function applyBatteryProfileToFC() {
@@ -1051,7 +1052,7 @@
       const p = getSelectedProfile();
       if (!p) return;
 
-      if (!serialPort) {
+      if (!isAnyConnected()) {
         statusEl.className = "bp-status err";
         statusEl.textContent = "আগে রেডিও Connect করুন!";
         return;
@@ -1087,9 +1088,9 @@
 
       try {
         for (const item of paramsToWrite) {
-          await sendSerialBytes(buildMavlinkParamSet(item.name, item.val));
+          await sendTelemetryBytes(buildMavlinkParamSet(item.name, item.val));
           pushLinkLog(`TX PARAM_SET: ${item.name} = ${item.val}`);
-          await new Promise((r) => setTimeout(r, 140));
+          await new Promise((r) => setTimeout(r, 160));
         }
 
         setTimeout(() => {
@@ -1103,9 +1104,9 @@
             statusEl.textContent = `Partial ACK (${ackCount}/4) — Check Log`;
           } else {
             statusEl.className = "bp-status err";
-            statusEl.textContent = "Sent, no ACK yet (Check TX wire / Baud)";
+            statusEl.textContent = "Sent, no ACK yet (Check Link)";
           }
-        }, 1200);
+        }, 1400);
       } catch (err) {
         statusEl.className = "bp-status err";
         statusEl.textContent = `TX Error: ${err.message}`;
@@ -1175,9 +1176,7 @@
       try {
         const rawL = localStorage.getItem(getOrientationKey());
         currentLayout = rawL ? { ...getDefaultLayout(), ...JSON.parse(rawL) } : getDefaultLayout();
-      } catch {
-        currentLayout = getDefaultLayout();
-      }
+      } catch { currentLayout = getDefaultLayout(); }
       applyPrefsAndLayout();
     }
 
@@ -1260,17 +1259,14 @@
         e.stopPropagation();
         const cfg = currentLayout[id];
         const dx = e.clientX - startX, dy = e.clientY - startY;
-
         if (dragMode === "move") {
           cfg.x = Math.max(4, Math.min(window.innerWidth - 36, origX + dx));
           cfg.y = Math.max(4, Math.min(window.innerHeight - 36, origY + dy));
-          el.style.left = `${cfg.x}px`;
-          el.style.top = `${cfg.y}px`;
+          el.style.left = `${cfg.x}px`; el.style.top = `${cfg.y}px`;
         } else if (dragMode === "resize") {
           cfg.w = Math.max(66, Math.min(window.innerWidth - 12, Math.round(origW + dx / cfg.scale)));
           cfg.h = Math.max(44, Math.min(window.innerHeight - 12, Math.round(origH + dy / cfg.scale)));
-          el.style.width = `${cfg.w}px`;
-          el.style.height = `${cfg.h}px`;
+          el.style.width = `${cfg.w}px`; el.style.height = `${cfg.h}px`;
           updateCardContentScale(el, id, cfg.w, cfg.h);
           updateHUD();
         }
@@ -1379,14 +1375,25 @@
 
     function setConnectBtnState(mode, label) {
       const btn = document.getElementById("serialBtn");
-      btn.className = mode; // "primary" | "connecting" | "connected"
+      btn.className = mode;
       btn.textContent = label;
+    }
+
+    function resetTelemetryForNewLink() {
+      initialFocusDone = false;
+      state.mavLinked = false;
+      state.homeLat = null; state.homeLon = null; state.hasPos = false;
+      state.currentA = 0; state.ekfMaxVar = null; state.vibeMax = null;
+      state.ekfHist = []; state.vibeHist = []; state.ampsHist = []; state.altHist = [];
+      state.mahUsed = 0; state.maxAlt = 0; state.maxSpdKmh = 0;
+      state.armError = false; state.armStatus = "Waiting for MAVLink...";
+      trailPoints = []; mavBuf.length = 0;
     }
 
     const mavBuf = [];
     function decodeMavlinkPayload(msgId, dv, sysId, compId) {
       state.mavCount++;
-      if (!state.mavLinked && serialPort) {
+      if (!state.mavLinked && isAnyConnected()) {
         state.mavLinked = true;
         setConnectBtnState("connected", "Connected");
         pushLinkLog("MAVLink stream locked & active.");
@@ -1573,7 +1580,6 @@
         map = L.map("map", { zoomControl: false, attributionControl: false }).setView([state.lat, state.lon], 17);
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }).addTo(map);
 
-        // Plane marker with non-rotating Radar Callout overlay
         planeMarker = L.marker([state.lat, state.lon], {
           icon: L.divIcon({
             className: "",
@@ -1904,7 +1910,6 @@
       document.getElementById("maxAltVal").textContent = `${Math.round(state.maxAlt)}m`;
       document.getElementById("maxSpdVal").textContent = `${Math.round(state.maxSpdKmh)}k`;
 
-      // Update Radar Callout values
       const rcHome = document.getElementById("rcHome");
       if (rcHome) {
         rcHome.textContent = distHomeM !== null ? `${distHomeM} m` : "-- m";
@@ -1928,7 +1933,7 @@
     }
 
     setInterval(() => {
-      if (!serialPort) return;
+      if (!isAnyConnected()) return;
       state.mahUsed += state.currentA / 3.6;
       const trigAlt = Math.max(1, Number(prefs.timerStartAlt) || 5);
       const stopAlt = Math.min(2.0, trigAlt * 0.45);
@@ -1970,10 +1975,7 @@
       const lowV = Number(document.getElementById("bpNewLow").value);
       const critV = Number(document.getElementById("bpNewCrit").value);
 
-      if (!name || !mah || !lowV || !critV || !armV) {
-        alert("সব তথ্য সঠিকভাবে পূরণ করুন।");
-        return;
-      }
+      if (!name || !mah || !lowV || !critV || !armV) { alert("সব তথ্য সঠিকভাবে পূরণ করুন।"); return; }
       const newProf = { id: "bp_" + Date.now(), name, mah, fullV: fullV || 12.6, armV, lowV, critV, isDefault: false };
       battProfiles.push(newProf);
       selectedProfileId = newProf.id;
@@ -2067,62 +2069,122 @@
       loadPrefsAndLayout();
     });
 
-    setInterval(() => { if (serialPort) updateHUD(); }, 100);
+    setInterval(() => { if (isAnyConnected()) updateHUD(); }, 100);
 
     setInterval(() => {
-      if (serialPort && state.mavCount > 0) {
+      if (isAnyConnected() && state.mavCount > 0) {
         pushLinkLog(`MAV: ${state.mavCount} pkts | ${state.currentA.toFixed(2)}A | HDG:${Math.round(state.heading)}° | EKF:${state.ekfMaxVar === null ? "--" : state.ekfMaxVar.toFixed(2)}`);
         state.mavCount = 0;
       }
     }, 2000);
 
-    // Connect / Disconnect with Connecting state & Confirmation
-    document.getElementById("serialBtn").addEventListener("click", async () => {
-      if (!("serial" in navigator)) {
-        pushLinkLog("Web Serial not supported in this browser.", true);
-        alert("এই ব্রাউজারে Web Serial নেই।");
+    // Unified Disconnect
+    async function disconnectActiveLink() {
+      if (serialPort) {
+        try { keepReading = false; await serialPort.close(); } catch {}
+        serialPort = null;
+      }
+      if (bleDevice) {
+        try { if (bleDevice.gatt.connected) bleDevice.gatt.disconnect(); } catch {}
+        bleDevice = null; bleRxChar = null; bleTxChar = null;
+      }
+      state.mavLinked = false;
+      setConnectBtnState("primary", "Connect");
+      state.armStatus = "Connect Radio";
+      pushLinkLog("Disconnected.");
+      updateHUD();
+    }
+
+    // Web Bluetooth (BLE) Connection for Mobile + MicoAir TRS
+    async function connectBluetoothBLE() {
+      if (!navigator.bluetooth) {
+        pushLinkLog("Web Bluetooth not supported. Use Chrome on Android over HTTPS.", true);
+        alert("এই ব্রাউজারে Web Bluetooth নেই। Android Chrome-এ HTTPS লিংক (যেমন GitHub Pages) দিয়ে খুলুন।");
         return;
       }
-      if (isConnecting) return;
+      isConnecting = true;
+      setConnectBtnState("connecting", "Scanning BT...");
+      pushLinkLog("Opening Bluetooth scanner...");
 
-      if (serialPort) {
-        if (!confirm("আপনি কি রেডিও ডিসকানেক্ট করতে চান?")) return;
-        try {
-          keepReading = false;
-          await serialPort.close();
-        } catch {}
-        serialPort = null;
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_UART_SERVICES
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          pushLinkLog("Bluetooth device disconnected.", true);
+          bleDevice = null; bleRxChar = null; bleTxChar = null;
+          state.mavLinked = false;
+          setConnectBtnState("primary", "Connect");
+          state.armStatus = "BT Disconnected";
+          updateHUD();
+        });
+
+        setConnectBtnState("connecting", "Connecting BT...");
+        pushLinkLog(`Connecting to ${bleDevice.name || "BT Device"}...`);
+        const server = await bleDevice.gatt.connect();
+
+        setConnectBtnState("connecting", "Finding UART...");
+        const services = await server.getPrimaryServices();
+        bleRxChar = null; bleTxChar = null;
+
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (!bleRxChar && (ch.properties.notify || ch.properties.indicate)) bleRxChar = ch;
+            if (!bleTxChar && (ch.properties.writeWithoutResponse || ch.properties.write)) bleTxChar = ch;
+          }
+          if (bleRxChar) break;
+        }
+
+        if (!bleRxChar) {
+          throw new Error("BLE UART Notify service পাওয়া যায়নি (হয়তো Classic BT SPP)");
+        }
+
+        await bleRxChar.startNotifications();
+        bleRxChar.addEventListener("characteristicvaluechanged", (e) => {
+          const val = e.target.value;
+          if (val && val.byteLength) feedMavlinkBytes(new Uint8Array(val.buffer));
+        });
+
+        resetTelemetryForNewLink();
+        isConnecting = false;
+        setConnectBtnState("connecting", "Waiting MAV...");
+        pushLinkLog(`BT GATT Ready (${bleDevice.name || "TRS"}). Waiting for MAVLink...`);
+        pushArduLog("Bluetooth connected — waiting for ArduPlane heartbeat...", 6);
+      } catch (e) {
+        isConnecting = false;
+        if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+        bleDevice = null; bleRxChar = null; bleTxChar = null;
         state.mavLinked = false;
         setConnectBtnState("primary", "Connect");
-        state.armStatus = "Connect Radio";
-        pushLinkLog("Serial disconnected by user.");
-        updateHUD();
+        pushLinkLog(`BT Error: ${e.message || e}`, true);
+      }
+    }
+
+    // Web Serial (USB) Connection for PC
+    async function connectUSBSerial() {
+      if (!("serial" in navigator)) {
+        pushLinkLog("Web Serial not supported in this browser. Switch to BT.", true);
+        alert("এই ব্রাউজারে USB Serial নেই। মোবাইলে BT সিলেক্ট করুন।");
         return;
       }
-
       isConnecting = true;
       setConnectBtnState("connecting", "Connecting...");
       pushLinkLog("Selecting serial port...");
 
       try {
         serialPort = await navigator.serial.requestPort();
-        const baudRate = Number(document.getElementById("baudSel").value);
+        const baudRate = Number(baudSel.value);
         setConnectBtnState("connecting", "Opening...");
         await serialPort.open({ baudRate });
 
-        initialFocusDone = false;
-        state.mavLinked = false;
-        state.homeLat = null; state.homeLon = null; state.hasPos = false;
-        state.currentA = 0; state.ekfMaxVar = null; state.vibeMax = null;
-        state.ekfHist = []; state.vibeHist = []; state.ampsHist = []; state.altHist = [];
-        state.mahUsed = 0; state.maxAlt = 0; state.maxSpdKmh = 0;
-        state.armError = false; state.armStatus = "Waiting for MAVLink...";
-        trailPoints = []; mavBuf.length = 0;
-
+        resetTelemetryForNewLink();
         isConnecting = false;
         setConnectBtnState("connecting", "Waiting MAV...");
-        pushLinkLog(`Port opened (${baudRate} baud). Waiting for MAVLink packets...`);
-        pushArduLog("Port open — waiting for ArduPlane heartbeat...", 6);
+        pushLinkLog(`USB opened (${baudRate} baud). Waiting for MAVLink...`);
+        pushArduLog("USB open — waiting for ArduPlane heartbeat...", 6);
         keepReading = true;
 
         while (serialPort.readable && keepReading) {
@@ -2142,12 +2204,24 @@
         setConnectBtnState("primary", "Connect");
         pushLinkLog(`Serial error: ${e.message || e}`, true);
       }
+    }
+
+    // Connect / Disconnect Button Handler
+    document.getElementById("serialBtn").addEventListener("click", async () => {
+      if (isConnecting) return;
+      if (isAnyConnected()) {
+        if (!confirm("আপনি কি রেডিও ডিসকানেক্ট করতে চান?")) return;
+        await disconnectActiveLink();
+        return;
+      }
+      if (connTypeSel.value === "ble") await connectBluetoothBLE();
+      else await connectUSBSerial();
     });
 
     loadBatteryProfiles();
     loadPrefsAndLayout();
-    pushArduLog("Modular GCS v12 ready.", 6);
-    pushLinkLog("Top-right Connect button ready.");
+    pushArduLog("Modular GCS v13 (Mobile BT + USB) ready.", 6);
+    pushLinkLog("Select BT (Mobile) or USB (PC) and click Connect.");
   </script>
 </body>
 </html>
